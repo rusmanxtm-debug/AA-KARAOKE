@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Media & Saweran Videotron</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(139, 92, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(6, 182, 212, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-subtitle {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 25px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+        }
+
+        /* Template Ucapan Cepat */
+        .template-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .template-chip {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: #d946ef;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .template-chip:hover {
+            background: rgba(139, 92, 246, 0.3);
+            color: #ffffff;
+        }
+
+        /* Pilihan Saweran Grid */
+        .tip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .tip-btn {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px 10px;
+            color: #cbd5e1;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .tip-btn.selected {
+            background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 10px 20px -5px rgba(217, 70, 239, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .custom-tip-container {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .min-tip-badge {
+            font-size: 0.85rem;
+            color: #f43f5e;
+            margin-top: 6px;
+            display: none;
+            font-weight: 600;
+            background: rgba(244, 63, 94, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.4);
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .btn-submit:disabled {
+            background: #334155;
+            color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Overlay Status */
+        .status-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .status-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .spinner {
+            width: 60px; height: 60px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top-color: #d946ef;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 25px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .status-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #f8fafc;
+        }
+
+        .status-desc {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            max-width: 320px;
+            line-height: 1.5;
+        }
+
+        .btn-close-overlay {
+            margin-top: 25px;
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-title">REQUEST VIDEOTRON</div>
+    <div class="header-subtitle">Kirim ucapan, foto, atau video eksklusif langsung ke panggung utama</div>
+
+    <div class="glass-card">
+        <!-- Pemilihan Ruangan -->
+        <div class="form-group">
+            <label class="form-label">Ruangan / Meja Aktif</label>
+            <select id="select-room" class="form-select">
+                <option value="">Memuat Ruangan...</option>
+            </select>
+        </div>
+
+        <!-- Nama Pengirim -->
+        <div class="form-group">
+            <label class="form-label">Nama Pengirim (Tampil di Layar)</label>
+            <input type="text" id="input-name" class="form-input" placeholder="Contoh: Sultan VIP / Kak Budi" maxlength="25">
+        </div>
+
+        <!-- Tipe Media -->
+        <div class="form-group">
+            <label class="form-label">Tipe Request Media</label>
+            <select id="select-media-type" class="form-select" onchange="handleMediaTypeChange()">
+                <option value="RUNNING_TEXT" id="opt-running">REQUEST RUNNING TEXT</option>
+                <option value="VIDEOTRON_TEXT" id="opt-text" selected>REQUEST VIDEOTRON TEXT</option>
+                <option value="IMAGE" id="opt-image">VIDEOTRON IMAGE</option>
+                <option value="VIDEO" id="opt-video">VIDEOTRON VIDEO</option>
+            </select>
+        </div>
+
+        <!-- Input Tautan Media -->
+        <div class="form-group" id="media-url-group" style="display: none;">
+            <label class="form-label">Tautan / URL Media (JPG/PNG/MP4)</label>
+            <input type="url" id="input-media-url" class="form-input" placeholder="https://contoh.com/gambar.jpg">
+        </div>
+
+        <!-- Template Ucapan Cepat -->
+        <div class="form-group">
+            <label class="form-label">
+<span>Kata-Kata Ucapan</span>
+<span style="font-size:0.75rem; color:#8b5cf6; text-transform:none;">Pilih Cepat 👇</span>
+</label>
+            
+            <div id="template-container" class="template-scroll custom-scrollbar">
+                <!-- Chip template dimuat dinamis dari API -->
+            </div>
+
+            <textarea id="input-message" class="form-textarea" rows="3" placeholder="Tulis ucapan selamat atau pesan meriah di sini..."></textarea>
+        </div>
+
+        <!-- Pemilihan Saweran -->
+        <div class="form-group">
+            <label class="form-label">Nominal Saweran (Ditambahkan ke Tagihan)</label>
+            <div class="tip-grid">
+                <button type="button" class="tip-btn" data-val="50000" onclick="selectTipPreset(50000)">Rp 50.000</button>
+                <button type="button" class="tip-btn selected" data-val="100000" onclick="selectTipPreset(100000)">Rp 100.000</button>
+                <button type="button" class="tip-btn" data-val="150000" onclick="selectTipPreset(150000)">Rp 150.000</button>
+                <button type="button" class="tip-btn" data-val="300000" onclick="selectTipPreset(300000)">Rp 300.000</button>
+                <button type="button" class="tip-btn" style="grid-column: span 2;" onclick="toggleCustomTip()">Custom Tip Suka-Suka</button>
+            </div>
+
+            <div id="custom-tip-container" class="custom-tip-container">
+                <input type="number" id="input-custom-tip" class="form-input" placeholder="Masukkan nominal mandiri (Misal: 888888)" oninput="validateCustomTip()">
+            </div>
+            <div id="min-tip-badge" class="min-tip-badge">Nominal minimum saweran untuk tipe ini adalah Rp 50.000</div>
+        </div>
+
+        <button type="button" id="btn-submit" class="btn-submit" onclick="submitRequest()">Kirim Permintaan</button>
+    </div>
+
+    <!-- Overlay Antrean -->
+    <div id="status-overlay" class="status-overlay">
+        <div id="status-spinner" class="spinner"></div>
+        <div id="status-title" class="status-title">Memproses...</div>
+        <div id="status-desc" class="status-desc">Mohon tunggu sebentar.</div>
+        <button type="button" id="btn-close-overlay" class="btn-close-overlay" style="display:none;" onclick="closeOverlay()">Kembali</button>
+    </div>
+
+    <script>
+        const socket = io();
+        
+        // Peta batas minimal dinamis per tipe media
+        let minTipsMap = {
+            RUNNING_TEXT: 50000,
+            VIDEOTRON_TEXT: 100000,
+            IMAGE: 150000,
+            VIDEO: 300000
+        };
+
+        let currentMinTip = 100000; // Standar awal mengikuti VIDEOTRON_TEXT
+        let selectedTipValue = 100000;
+        let isCustomTipActive = false;
+        let currentRequestId = null;
+
+        async function fetchConfig() {
+            try {
+                const res = await fetch('/api/tv/videotron-config');
+                const data = await res.json();
+                
+                if (data.minTips) {
+                    minTipsMap = data.minTips;
+                    // Format label pilihan dengan angka minimum yang akurat
+                    document.getElementById('opt-running').innerText = `REQUEST RUNNING TEXT (Min. Rp ${minTipsMap.RUNNING_TEXT.toLocaleString('id-ID')})`;
+                    document.getElementById('opt-text').innerText = `REQUEST VIDEOTRON TEXT (Min. Rp ${minTipsMap.VIDEOTRON_TEXT.toLocaleString('id-ID')})`;
+                    document.getElementById('opt-image').innerText = `VIDEOTRON IMAGE (Min. Rp ${minTipsMap.IMAGE.toLocaleString('id-ID')})`;
+                    document.getElementById('opt-video').innerText = `VIDEOTRON VIDEO (Min. Rp ${minTipsMap.VIDEO.toLocaleString('id-ID')})`;
+                }
+
+                // Render daftar template ucapan cepat
+                const tplContainer = document.getElementById('template-container');
+                tplContainer.innerHTML = '';
+                if (data.templates && data.templates.length > 0) {
+                    data.templates.forEach(tpl => {
+                        const chip = document.createElement('span');
+                        chip.className = 'template-chip';
+                        chip.innerText = tpl.length > 32 ? tpl.substring(0, 30) + '...' : tpl;
+                        chip.title = tpl;
+                        chip.onclick = () => applyTemplate(tpl);
+                        tplContainer.appendChild(chip);
+                    });
+                } else {
+                    tplContainer.innerHTML = '<span class="template-chip" onclick="applyTemplate(\'Selamat bersenang-senang semuanya!\')">Selamat bersenang-senang!</span>';
+                }
+
+                // Populasi Dropdown Ruangan
+                const selectRoom = document.getElementById('select-room');
+                selectRoom.innerHTML = '';
+                if (data.activeRooms && data.activeRooms.length > 0) {
+                    data.activeRooms.forEach(room => {
+                        const opt = document.createElement('option');
+                        opt.value = room.id;
+                        opt.textContent = `${room.name} (${room.type})`;
+                        selectRoom.appendChild(opt);
+                    });
+                } else {
+                    selectRoom.innerHTML = '<option value="ROOM_VIP_1">Ruangan VIP-01</option>';
+                }
+
+                // Otomatis pilih ruangan berdasarkan kueri URL
+                const params = new URLSearchParams(window.location.search);
+                const queryRoom = params.get('roomId') || params.get('room');
+                if (queryRoom) {
+                    selectRoom.value = queryRoom;
+                    selectRoom.disabled = true;
+                    selectRoom.style.opacity = '0.7';
+                    
+                    const labelDiv = selectRoom.previousElementSibling;
+                    if (labelDiv) {
+                        labelDiv.innerHTML = `<span>Ruangan / Meja Aktif</span><span style="color:#10b981; font-size:0.75rem; text-transform:none;">🔒 Terkunci via QR</span>`;
+                    }
+                }
+
+                // Terapkan batas minimum awal
+                handleMediaTypeChange();
+
+            } catch (err) {
+                console.error("Gagal memuat konfigurasi:", err);
+            }
+        }
+
+        function loadSession() {
+            const savedName = localStorage.getItem('GUEST_PERSISTENT_NAME');
+            if (savedName) document.getElementById('input-name').value = savedName;
+        }
+
+        function applyTemplate(textString) {
+            const txtArea = document.getElementById('input-message');
+            txtArea.value = textString;
+            // Fokuskan kursor ke akhir pesan
+            txtArea.focus();
+        }
+
+        function handleMediaTypeChange() {
+            const type = document.getElementById('select-media-type').value;
+            const urlGroup = document.getElementById('media-url-group');
+            
+            // Setel ambang minimal spesifik sesuai media
+            currentMinTip = minTipsMap[type] || 50000;
+            document.getElementById('min-tip-badge').innerText = `Nominal minimum saweran untuk tayangan ini adalah Rp ${currentMinTip.toLocaleString('id-ID')}`;
+
+            // Tampilkan atau sembunyikan input tautan media
+            if (type === 'IMAGE' || type === 'VIDEO') {
+                urlGroup.style.display = 'block';
+                if (!document.getElementById('input-media-url').value) {
+                    document.getElementById('input-media-url').value = type === 'IMAGE' 
+                        ? 'https://picsum.photos/1200/800' 
+                        : 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+                }
+            } else {
+                urlGroup.style.display = 'none';
+            }
+
+            // Validasi ulang nominal terpilih terhadap batas minimal baru
+            if (isCustomTipActive) {
+                validateCustomTip();
+            } else {
+                // Jika nominal tombol saat ini di bawah batas minimal baru, sesuaikan ke opsi yang memenuhi
+                if (selectedTipValue < currentMinTip) {
+                    // Cari prasetel terdekat yang valid atau gunakan nilai minimal itu sendiri
+                    selectTipPreset(currentMinTip >= 300000 ? 300000 : currentMinTip >= 150000 ? 150000 : currentMinTip >= 100000 ? 100000 : 50000);
+                } else {
+                    // Cukup perbarui validasi badge
+                    document.getElementById('min-tip-badge').style.display = 'none';
+                    document.getElementById('btn-submit').disabled = false;
+                }
+            }
+        }
+
+        function selectTipPreset(val) {
+            isCustomTipActive = false;
+            selectedTipValue = val;
+            document.getElementById('custom-tip-container').style.display = 'none';
+            
+            const badge = document.getElementById('min-tip-badge');
+            const submitBtn = document.getElementById('btn-submit');
+
+            if (val < currentMinTip) {
+                badge.style.display = 'block';
+                submitBtn.disabled = true;
+            } else {
+                badge.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+
+            document.querySelectorAll('.tip-btn').forEach(btn => {
+                if (parseInt(btn.getAttribute('data-val')) === val) btn.classList.add('selected');
+                else btn.classList.remove('selected');
+            });
+        }
+
+        function toggleCustomTip() {
+            isCustomTipActive = true;
+            document.querySelectorAll('.tip-btn').forEach(btn => btn.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            document.getElementById('custom-tip-container').style.display = 'block';
+            validateCustomTip();
+        }
+
+        function validateCustomTip() {
+            if (!isCustomTipActive) return;
+            const customVal = parseInt(document.getElementById('input-custom-tip').value, 10) || 0;
+            selectedTipValue = customVal;
+
+            const badge = document.getElementById('min-tip-badge');
+            const submitBtn = document.getElementById('btn-submit');
+
+            if (customVal < currentMinTip) {
+                badge.style.display = 'block';
+                submitBtn.disabled = true;
+            } else {
+                badge.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        }
+
+        function showStatusOverlay(title, desc, hideSpinner = false, showCloseBtn = false) {
+            const overlay = document.getElementById('status-overlay');
+            document.getElementById('status-title').innerText = title;
+            document.getElementById('status-desc').innerText = desc;
+            document.getElementById('status-spinner').style.display = hideSpinner ? 'none' : 'block';
+            document.getElementById('btn-close-overlay').style.display = showCloseBtn ? 'inline-block' : 'none';
+            overlay.classList.add('active');
+        }
+
+        function closeOverlay() {
+            document.getElementById('status-overlay').classList.remove('active');
+        }
+
+        function submitRequest() {
+            const roomId = document.getElementById('select-room').value;
+            const guestName = document.getElementById('input-name').value.trim() || 'Tamu Spesial';
+            const mediaType = document.getElementById('select-media-type').value;
+            const message = document.getElementById('input-message').value.trim();
+            const mediaUrl = document.getElementById('input-media-url').value.trim();
+
+            if (selectedTipValue < currentMinTip) {
+                alert(`Nominal saweran untuk tipe ini di bawah batas minimal Rp ${currentMinTip.toLocaleString('id-ID')}`);
+                return;
+            }
+
+            localStorage.setItem('GUEST_PERSISTENT_NAME', guestName);
+
+            const payload = {
+                roomId,
+                guestName,
+                mediaType,
+                message,
+                mediaUrl,
+                tipAmount: selectedTipValue
+            };
+
+            showStatusOverlay("Mengirim Permintaan...", "Mengirim data pengajuan saweran ke antrean Operator Videotron.");
+            socket.emit('SUBMIT_VIDEOTRON_REQUEST', payload);
+        }
+
+        socket.on('VIDEOTRON_REQUEST_QUEUED', (res) => {
+            currentRequestId = res.id;
+            showStatusOverlay(
+                "Menunggu Persetujuan", 
+                "Permintaan Anda terkirim. Menunggu Operator menyetujui penayangan dan memasukkan tagihan ke meja Anda.", 
+                false
+            );
+        });
+
+        socket.on('CMD_VIDEOTRON_BROADCAST', (data) => {
+            if (currentRequestId && data.id === currentRequestId) {
+                showStatusOverlay(
+                    "Siaran Disetujui! 🎉", 
+                    "Biaya sukses dicatat ke tagihan kamar. Pesan Anda sedang ditayangkan secara megah di Videotron utama!", 
+                    true, 
+                    true
+                );
+                currentRequestId = null;
+                document.getElementById('input-message').value = "";
+            }
+        });
+
+        socket.on('VIDEOTRON_REQUEST_REJECTED', (data) => {
+            if (currentRequestId && data.id === currentRequestId) {
+                showStatusOverlay(
+                    "Siaran Dibatalkan", 
+                    "Operator membatalkan penyiaran media Anda. Tidak ada biaya yang ditambahkan ke tagihan meja.", 
+                    true, 
+                    true
+                );
+                currentRequestId = null;
+            }
+        });
+
+        window.onload = () => {
+            fetchConfig();
+            loadSession();
+        };
+    </script>
+</body>
+</html>

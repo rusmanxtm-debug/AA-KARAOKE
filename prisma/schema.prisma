@@ -1,0 +1,632 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id                 Int      @id @default(autoincrement())
+  name               String   @unique
+  description        String?
+  color              String   @default("#6b7280")
+  icon               String   @default("User")
+  accessAdmin        Boolean  @default(false)
+  accessCashier      Boolean  @default(false)
+  canManageUsers     Boolean  @default(false)
+  canManageRoles     Boolean  @default(false)
+  canManageInventory Boolean  @default(false)
+  canManageRooms     Boolean  @default(false)
+  canViewReports     Boolean  @default(false)
+  canManageSettings  Boolean  @default(false)
+  canManagePemandu   Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  users              User[]
+}
+
+model User {
+  id          String     @id @default(cuid())
+  name        String
+  username    String     @unique
+  password    String
+  pin         String?    @unique
+  role        String
+  roleId      Int?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  branchId    Int?
+  warehouseId Int?
+  actions     AuditLog[]
+  expenses    Expense[]
+  orders      Order[]
+  branch      Branch?    @relation(fields: [branchId], references: [id])
+  userRole    Role?      @relation(fields: [roleId], references: [id])
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
+}
+
+model Floor {
+  id         Int         @id @default(autoincrement())
+  name       String
+  level      Int         @default(1)
+  branchId   Int?
+  branch     Branch?     @relation(fields: [branchId], references: [id])
+  mapObjects MapObject[]
+  rooms      Room[]
+}
+
+model Room {
+  id           String        @id
+  name         String
+  type         String
+  capacity     Int
+  status       String
+  callingStaff Boolean       @default(false)
+  token        String        @default(uuid())
+  pricePerHour Int
+  floorId      Int?
+  x            Int           @default(0)
+  y            Int           @default(0)
+  width        Int           @default(100)
+  height       Int           @default(100)
+  shape        String        @default("RECT")
+  rotation     Int           @default(0)
+  bookings     Booking[]
+  floor        Floor?        @relation(fields: [floorId], references: [id])
+  sessions     RoomSession[]
+}
+
+model MapObject {
+  id        String   @id @default(cuid())
+  type      String
+  x         Int
+  y         Int
+  width     Int
+  height    Int
+  rotation  Int      @default(0)
+  label     String?
+  floorId   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  floor     Floor    @relation(fields: [floorId], references: [id])
+}
+
+model RoomSession {
+  id                 String           @id @default(cuid())
+  roomId             String
+  guestName          String?
+  startTime          DateTime         @default(now())
+  duration           Int              @default(1)
+  endTime            DateTime?
+  businessDate       DateTime?
+  totalAmount        Int              @default(0)
+  status             String
+  paymentStatus      String           @default("UNPAID")
+  totalPaid          Int              @default(0)
+  paymentMethod      String?
+  paymentRef         String?
+  discount           Int              @default(0)
+  promoId            Int?
+  promoName          String?
+  memberId           String?
+  orders             Order[]
+  payments           PaymentTransaction[]
+  member             Member?          @relation(fields: [memberId], references: [id])
+  room               Room             @relation(fields: [roomId], references: [id])
+  pemanduAssignments SessionPemandu[]
+
+  @@index([roomId])
+  @@index([status])
+  @@index([businessDate])
+  @@index([startTime])
+}
+
+model ProductCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id                Int                  @id @default(autoincrement())
+  name              String
+  category          String
+  price             Int
+  cost              Int                  @default(0)
+  stock             Int                  @default(0)
+  minStock          Int                  @default(10)
+  unit              String               @default("pcs")
+  isService         Boolean              @default(false)
+  showInCashier     Boolean              @default(true)
+  showInCustomer    Boolean              @default(true)
+  printerId         Int?
+  hasTax            Boolean              @default(true)
+  hasService        Boolean              @default(true)
+  isDiscountable    Boolean              @default(true)
+  imageUrl          String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  deletedAt         DateTime?
+  branchPrices      BranchProductPrice[]
+  orderItems        OrderItem[]
+  pemanduCategories PemanduCategory[]
+  printer           Printer?             @relation(fields: [printerId], references: [id])
+  stocks            ProductStock[]
+  purchaseItems     PurchaseOrderItem[]
+  ingredientFor     Recipe[]             @relation("Ingredient")
+  recipeItems       Recipe[]             @relation("ProductRecipe")
+  roomTypes         RoomType[]
+  stockMovements    StockMovement[]
+}
+
+model Recipe {
+  id           Int     @id @default(autoincrement())
+  productId    Int
+  ingredientId Int
+  quantity     Int
+  ingredient   Product @relation("Ingredient", fields: [ingredientId], references: [id])
+  product      Product @relation("ProductRecipe", fields: [productId], references: [id])
+
+  @@unique([productId, ingredientId])
+}
+
+model Order {
+  id            String       @id @default(cuid())
+  sessionId     String?
+  userId        String?
+  type          String       @default("ROOM")
+  status        String
+  paymentStatus String       @default("UNPAID")
+  totalPaid     Int          @default(0)
+  total         Int
+  discount      Int          @default(0)
+  paymentMethod String?
+  paymentRef    String?
+  createdAt     DateTime     @default(now())
+  shiftId       String?
+  businessDate  DateTime?
+  needsApproval Boolean      @default(false)
+  approvedBy    String?
+  voidReason    String?
+  voidRequestBy String?
+  session       RoomSession? @relation(fields: [sessionId], references: [id])
+  shift         Shift?       @relation(fields: [shiftId], references: [id])
+  user          User?        @relation(fields: [userId], references: [id])
+  items         OrderItem[]
+  payments      PaymentTransaction[]
+
+  @@index([sessionId])
+  @@index([shiftId])
+  @@index([status])
+  @@index([businessDate])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId Int
+  qty       Int
+  price     Int
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Printer {
+  id         Int       @id @default(autoincrement())
+  name       String
+  ipAddress  String
+  type       String
+  categories String
+  products   Product[]
+}
+
+model Promo {
+  id              Int     @id @default(autoincrement())
+  name            String
+  type            String
+  value           Int
+  description     String?
+  active          Boolean @default(true)
+  days            String
+  startTime       String?
+  endTime         String?
+  packageRoomType String?
+  packageDuration Int?    @default(1)
+  packageItems    String?
+  packageChoices  String?
+  numPLIncluded   Int?    @default(0)
+  category        String? @default("PROMO")
+  imageUrl        String?
+  branchId        Int?
+  branch          Branch? @relation(fields: [branchId], references: [id])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  userName    String?
+  userRole    String?
+  action      String
+  description String
+  metadata    String?
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Song {
+  id         Int              @id @default(autoincrement())
+  title      String
+  artist     String
+  genre      String?
+  language   String           @default("ID")
+  fileUrl    String           @default("")
+  filePath   String?
+  locationId Int?
+  active     Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  playCount  Int              @default(0)
+  location   StorageLocation? @relation(fields: [locationId], references: [id])
+
+  @@index([title])
+  @@index([artist])
+  @@index([genre])
+  @@index([language])
+}
+
+model StorageLocation {
+  id       Int     @id @default(autoincrement())
+  name     String
+  path     String
+  isOnline Boolean @default(true)
+  songs    Song[]
+}
+
+model Booking {
+  id        Int      @id @default(autoincrement())
+  customer  String
+  phone     String
+  date      DateTime
+  time      String
+  duration  Int
+  roomId    String?
+  memberId  String?
+  deposit   String   @default("Pending")
+  status    String   @default("UPCOMING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  member    Member?  @relation(fields: [memberId], references: [id])
+  room      Room?    @relation(fields: [roomId], references: [id])
+}
+
+model Waitlist {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String
+  guests    Int
+  roomType  String
+  notes     String?
+  priority  Int
+  status    String   @default("WAITING")
+  memberId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  member    Member?  @relation(fields: [memberId], references: [id])
+}
+
+model Member {
+  id        String        @id @default(cuid())
+  name      String
+  phone     String        @unique
+  email     String?
+  tier      String        @default("Silver")
+  points    Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  bookings  Booking[]
+  sessions  RoomSession[]
+  waitlists Waitlist[]
+}
+
+model Shift {
+  id           String    @id @default(cuid())
+  cashierName  String
+  startTime    DateTime  @default(now())
+  endTime      DateTime?
+  businessDate DateTime?
+  startCash    Int       @default(0)
+  endCash      Int?
+  expectedCash Int?
+  status       String    @default("OPEN")
+  notes        String?
+  transactions Int       @default(0)
+  totalSales   Int       @default(0)
+  cashIn       Int       @default(0)
+  cashOut      Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  branchId     Int?
+  orders       Order[]
+  payments     PaymentTransaction[]
+  branch       Branch?   @relation(fields: [branchId], references: [id])
+}
+
+model Supplier {
+  id        Int             @id @default(autoincrement())
+  name      String
+  contact   String?
+  email     String?
+  address   String?
+  category  String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  orders    PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  supplierId    Int
+  date          DateTime            @default(now())
+  deliveryDate  DateTime?
+  status        String              @default("PENDING")
+  totalAmount   Int                 @default(0)
+  notes         String?
+  deliveryNote  String?
+  receivedAt    DateTime?
+  isPaid        Boolean             @default(false)
+  paymentStatus String              @default("UNPAID")
+  totalPaid     Int                 @default(0)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  approvedBy    String?
+  approvedAt    DateTime?
+  branchId      Int?
+  warehouseId   Int?
+  branch        Branch?             @relation(fields: [branchId], references: [id])
+  supplier      Supplier            @relation(fields: [supplierId], references: [id])
+  warehouse     Warehouse?          @relation(fields: [warehouseId], references: [id])
+  items         PurchaseOrderItem[]
+  payments      PurchasePayment[]
+}
+
+model PurchasePayment {
+  id        String        @id @default(cuid())
+  poId      String
+  amount    Int
+  date      DateTime      @default(now())
+  method    String        @default("CASH")
+  notes     String?
+  expenseId String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  po        PurchaseOrder @relation(fields: [poId], references: [id])
+}
+
+model PurchaseOrderItem {
+  id        String        @id @default(cuid())
+  poId      String
+  itemName  String
+  quantity  Int
+  price     Int
+  productId Int?
+  po        PurchaseOrder @relation(fields: [poId], references: [id])
+  product   Product?      @relation(fields: [productId], references: [id])
+}
+
+model RoomTypePricing {
+  id        Int     @id @default(autoincrement())
+  roomType  String
+  shiftName String
+  startTime String
+  endTime   String
+  price     Int
+  branchId  Int?
+  branch    Branch? @relation(fields: [branchId], references: [id])
+
+  @@unique([roomType, shiftName, branchId])
+}
+
+model RoomType {
+  id               Int      @id @default(autoincrement())
+  name             String   @unique
+  color            String   @default("#6b7280")
+  isTimeBased      Boolean  @default(true)
+  relatedProductId Int?
+  relatedProduct   Product? @relation(fields: [relatedProductId], references: [id])
+}
+
+model StockMovement {
+  id          String     @id @default(cuid())
+  productId   Int
+  type        String
+  quantity    Int
+  referenceId String?
+  notes       String?
+  createdAt   DateTime   @default(now())
+  warehouseId Int?
+  product     Product    @relation(fields: [productId], references: [id])
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
+}
+
+model SystemSetting {
+  key   String @id
+  value String
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  category    String
+  amount      Int
+  description String?
+  branchId    Int?
+  userId      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  branch      Branch?  @relation(fields: [branchId], references: [id])
+  user        User?    @relation(fields: [userId], references: [id])
+}
+
+model Branch {
+  id               Int                  @id @default(autoincrement())
+  name             String
+  location         String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  productPrices    BranchProductPrice[]
+  settings         BranchSetting[]
+  expenses         Expense[]
+  floors           Floor[]
+  pemanduLagu      PemanduLagu[]
+  promos           Promo[]
+  purchaseOrders   PurchaseOrder[]
+  roomTypePricings RoomTypePricing[]
+  shifts           Shift[]
+  users            User[]
+  warehouses       Warehouse[]
+}
+
+model Warehouse {
+  id             Int             @id @default(autoincrement())
+  name           String
+  branchId       Int
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  stocks         ProductStock[]
+  purchaseOrders PurchaseOrder[]
+  movements      StockMovement[]
+  users          User[]
+  branch         Branch          @relation(fields: [branchId], references: [id])
+}
+
+model ProductStock {
+  id          Int       @id @default(autoincrement())
+  productId   Int
+  warehouseId Int
+  stock       Int       @default(0)
+  product     Product   @relation(fields: [productId], references: [id])
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+
+  @@unique([productId, warehouseId])
+}
+
+model RoomQueue {
+  id        String   @id @default(cuid())
+  roomId    String
+  songId    Int?
+  title     String
+  artist    String
+  src       String
+  thumbnail String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([roomId])
+  @@index([roomId, position])
+}
+
+model SongCategory {
+  id        Int      @id @default(autoincrement())
+  name      String
+  code      String   @unique
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model BranchSetting {
+  id       Int    @id @default(autoincrement())
+  branchId Int
+  key      String
+  value    String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, key])
+}
+
+model BranchProductPrice {
+  id        Int     @id @default(autoincrement())
+  branchId  Int
+  productId Int
+  price     Int
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, productId])
+}
+
+model PemanduCategory {
+  id               Int           @id @default(autoincrement())
+  name             String        @unique
+  color            String        @default("#6b7280")
+  commission       Int           @default(0)
+  sortOrder        Int           @default(0)
+  relatedProductId Int?
+  billingType      String        @default("PER_HOUR")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  relatedProduct   Product?      @relation(fields: [relatedProductId], references: [id])
+  pemanduLagu      PemanduLagu[]
+}
+
+model PemanduLagu {
+  id                 Int              @id @default(autoincrement())
+  namaAsli           String
+  namaAlias          String
+  phone              String?
+  photo              String?
+  status             String           @default("ACTIVE")
+  notes              String?
+  categoryId         Int?
+  branchId           Int?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  branch             Branch?          @relation(fields: [branchId], references: [id])
+  category           PemanduCategory? @relation(fields: [categoryId], references: [id])
+  sessionAssignments SessionPemandu[]
+}
+
+model SessionPemandu {
+  id             String      @id @default(cuid())
+  sessionId      String
+  pemanduId      Int
+  assignedAt     DateTime    @default(now())
+  couponCode     String      @unique @default(cuid())
+  commission     Int         @default(0)
+  couponPrinted  Boolean     @default(false)
+  couponRedeemed Boolean     @default(false)
+  isFree         Boolean     @default(false)
+  redeemedAt     DateTime?
+  finishedAt     DateTime?
+  pemandu        PemanduLagu @relation(fields: [pemanduId], references: [id])
+  session        RoomSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, pemanduId])
+}
+
+model PaymentTransaction {
+  id           String       @id @default(cuid())
+  orderId      String?
+  sessionId    String?
+  shiftId      String?
+  amount       Int
+  method       String       @default("CASH")
+  reference    String?
+  createdAt    DateTime     @default(now())
+  businessDate DateTime?
+  order        Order?       @relation(fields: [orderId], references: [id])
+  session      RoomSession? @relation(fields: [sessionId], references: [id])
+  shift        Shift?       @relation(fields: [shiftId], references: [id])
+
+  @@index([sessionId])
+  @@index([shiftId])
+  @@index([businessDate])
+  @@index([method])
+}

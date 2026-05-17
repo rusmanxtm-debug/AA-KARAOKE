@@ -1,0 +1,19 @@
+{
+    "name": "AA Karaoke Player",
+    "short_name": "AA Karaoke",
+    "description": "Professional Karaoke Player System",
+    "start_url": "/player",
+    "display": "fullscreen",
+    "orientation": "landscape",
+    "background_color": "#050508",
+    "theme_color": "#7c3aed",
+    "icons": [
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": ["entertainment", "music"]
+}

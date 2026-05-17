@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AA Karaoke System - Bootstrapper</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #8b5cf6;
+            /* Violet-500 */
+        }
+
+        .container {
+            background-color: #2a2a2a;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background-color: #333;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #7c3aed;
+            /* Violet-600 */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #6d28d9;
+        }
+
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #aaa;
+            min-height: 20px;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .success {
+            color: #22c55e;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="logo">AA Karaoke System</div>
+
+    <div class="container" id="config-form">
+        <p style="margin-top: 0; color: #ccc;">Server Configuration (v2.2 FORCE)</p>
+        <input type="text" id="server-ip" placeholder="e.g., 192.168.1.99" value="192.168.1.99">
+        <button id="connect-btn" onclick="tryConnect()">Connect to Server</button>
+        <button id="force-btn" onclick="tryConnect(false, true)"
+            style="display:none; margin-top: 10px; background-color: #ef4444;">FORCE CONNECT (SKIP CHECK)</button>
+        <div id="status-msg" class="status">Ready to connect...</div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'aa_karaoke_server_ip';
+        const DEFAULT_IP = '192.168.1.99';
+
+        // Load saved IP
+        const savedIP = localStorage.getItem(STORAGE_KEY);
+        if (savedIP) {
+            document.getElementById('server-ip').value = savedIP;
+            // Auto connect if saved
+            setTimeout(() => tryConnect(true), 500);
+        }
+
+        async function tryConnect(isAuto = false, force = false) {
+            const ipInput = document.getElementById('server-ip');
+            const btn = document.getElementById('connect-btn');
+            const status = document.getElementById('status-msg');
+            const forceBtn = document.getElementById('force-btn');
+
+            let ip = ipInput.value.trim();
+
+            // SANITIZATION: Remove http://, https://, and :3000 if present
+            ip = ip.replace(/^https?:\/\//, ''); // Remove protocol
+            ip = ip.replace(/:[0-9]+$/, '');     // Remove port
+
+            if (!ip) {
+                status.textContent = "Please enter IP Address";
+                status.className = "status error";
+                return;
+            }
+
+            const url = `http://${ip}:3000`;
+
+            // IMMEDIATE BYPASS if Force Mode
+            if (force) {
+                status.textContent = "Forcing Connection...";
+                status.className = "status";
+                localStorage.setItem(STORAGE_KEY, ip);
+                window.location.href = url;
+                return;
+            }
+
+            status.textContent = isAuto ? `Auto-connecting to ${url}...` : `Connecting to ${url}...`;
+            status.className = "status";
+            btn.disabled = true;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000); // 3s timeout
+
+                await fetch(url, { method: 'HEAD', signal: controller.signal, mode: 'no-cors' });
+                clearTimeout(timeoutId);
+
+                // Success!
+                status.textContent = "Connected! Redirecting...";
+                status.className = "status success";
+
+                localStorage.setItem(STORAGE_KEY, ip); // Save clean IP
+                window.location.href = url;
+
+            } catch (err) {
+                console.error(err);
+                // Show EXACT URL and Error
+                status.textContent = `Not Reachable: ${url}\n${err.message || 'Unknown Error'}`;
+                status.className = "status error";
+                btn.disabled = false;
+
+                // Show Force Button
+                if (forceBtn) forceBtn.style.display = 'block';
+
+                if (isAuto) {
+                    console.log("Auto-connect failed");
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AA Karaoke — Optimization Monitor</title>
+    <meta http-equiv="refresh" content="10">
+    <style>
+        body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
+        .card { background: #1e293b; padding: 2rem; border-radius: 1rem; max-width: 600px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        h1 { color: #8b5cf6; margin-top: 0; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
+        .stat-item { background: #0f172a; padding: 1rem; border-radius: 0.5rem; text-align: center; }
+        .stat-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; }
+        .stat-value { font-size: 2rem; font-weight: bold; margin-top: 0.25rem; }
+        .progress-container { background: #0f172a; height: 1.5rem; border-radius: 1rem; overflow: hidden; margin-bottom: 1rem; }
+        .progress-bar { background: linear-gradient(90deg, #8b5cf6, #d946ef); height: 100%; transition: width 0.5s ease; }
+        .file-list { font-family: monospace; font-size: 0.85rem; color: #10b981; margin-top: 1rem; }
+        .footer { text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Optimizer Monitor</h1>
+        <div id="loading">Loading stats...</div>
+        <div id="content" style="display:none">
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <div class="stat-label">Processed</div>
+                    <div id="processed" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Remaining</div>
+                    <div id="remaining" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Success</div>
+                    <div id="success" class="stat-value" style="color: #10b981;">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Failed</div>
+                    <div id="failed" class="stat-value" style="color: #f43f5e;">0</div>
+                </div>
+            </div>
+            
+            <div class="stat-label">Overall Progress</div>
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+            </div>
+            <div id="percentText" style="text-align: right; font-weight: bold;">0%</div>
+
+            <div class="stat-label" style="margin-top: 2rem;">Currently Processing (6 Workers)</div>
+            <div id="currentFiles" class="file-list"></div>
+        </div>
+    </div>
+    <div class="footer">Refreshing every 10 seconds.</div>
+
+    <script>
+        async function update() {
+            try {
+                // We use a trick: fetch the JSON file directly if it's served by the server
+                // But since it's outside public, we'll assume the server has a route or we just read it via script
+                // For now, I'll recommend the user to check the JSON or I'll provide a small API route.
+                const res = await fetch('./optimize-status.json');
+                const data = await res.json();
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+                document.getElementById('processed').textContent = data.processed;
+                document.getElementById('remaining').textContent = data.totalFound - data.processed;
+                document.getElementById('success').textContent = data.success;
+                document.getElementById('failed').textContent = data.failed;
+                
+                const percent = Math.round((data.processed / data.totalFound) * 100) || 0;
+                document.getElementById('progressBar').style.width = percent + '%';
+                document.getElementById('percentText').textContent = percent + '% (' + data.processed + ' / ' + data.totalFound + ')';
+                
+                document.getElementById('currentFiles').innerHTML = data.currentFiles.map(f => '<div>> ' + f + '</div>').join('');
+            } catch (e) {
+                document.getElementById('loading').textContent = 'Waiting for optimizer to start...';
+            }
+        }
+        update();
+        setInterval(update, 10000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Panel Mobile Operator & VJ Videotron</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 25px;
+            background-image: radial-gradient(at 50% 0%, rgba(15, 23, 42, 0.6) 0px, transparent 75%);
+            background-attachment: fixed;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 18px;
+        }
+
+        .title-area h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .title-area p {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 3px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sound-toggle-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .sound-toggle-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+            color: #10b981;
+        }
+
+        /* Modul Siaran Langsung Mandiri Operator */
+        .direct-broadcast-module {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(11, 15, 25, 0.95) 100%);
+            border: 2px solid rgba(6, 182, 212, 0.4);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .module-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #22d3ee;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .module-badge {
+            background: rgba(34, 211, 238, 0.15);
+            color: #22d3ee;
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .module-form {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .form-input, .form-select {
+            background: rgba(11, 15, 25, 0.8);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: #22d3ee;
+        }
+
+        /* Deretan Template Internal Operator */
+        .operator-templates-scroll {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            margin-top: 2px;
+            margin-bottom: 6px;
+        }
+
+        .opt-template-chip {
+            background: rgba(6, 182, 212, 0.15);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            color: #22d3ee;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .opt-template-chip:hover {
+            background: rgba(6, 182, 212, 0.35);
+            color: #ffffff;
+        }
+
+        .btn-add-tpl {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #f59e0b;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: none;
+            transition: all 0.2s;
+        }
+
+        .btn-add-tpl:hover {
+            background: #f59e0b;
+            color: #0b0f19;
+        }
+
+        .btn-direct {
+            background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .btn-direct:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        /* Seksi Judul Antrean */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Grid Antrean */
+        .queue-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            background: rgba(15, 23, 42, 0.4);
+            border: 2px dashed rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 50px 20px;
+            text-align: center;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* Kartu Permintaan */
+        .request-card {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease;
+        }
+
+        .card-header {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .room-badge {
+            background: #38bdf8;
+            color: #0f172a;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .time-text {
+            color: #64748b;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 16px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .guest-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+        }
+
+        .guest-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .tip-amount {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #f59e0b;
+        }
+
+        .media-type-badge {
+            align-self: flex-start;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid #8b5cf6;
+            color: #d946ef;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .message-box {
+            background: rgba(11, 15, 25, 0.6);
+            border-radius: 10px;
+            padding: 10px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            font-style: italic;
+            word-break: break-word;
+            flex-grow: 1;
+        }
+
+        .media-preview {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: #0f172a;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .card-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 0 16px 16px 16px;
+        }
+
+        .btn-action {
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+
+        .btn-approve {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn-approve:hover { opacity: 0.95; }
+
+        .btn-reject {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #ef4444;
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 15px; }
+            .dashboard-header { flex-direction: column; align-items: stretch; gap: 12px; }
+            .header-actions { justify-content: flex-start; }
+            .module-form { grid-template-columns: 1fr; }
+            .queue-grid { grid-template-columns: 1fr; }
+            .module-badge { display: none; }
+        }
+
+        /* Toast */
+        .toast-notification {
+            position: fixed;
+            bottom: 20px; left: 50%;
+            transform: translateX(-50%) translateY(150%);
+            background: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 2000;
+            white-space: nowrap;
+        }
+
+        .toast-notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-header">
+        <div class="title-area">
+            <h1>VJ Operator Panel</h1>
+            <p>Kendali penyiaran dan moderasi terpusat genggaman Android</p>
+        </div>
+        <div class="header-actions">
+            <button type="button" id="sound-btn" class="sound-toggle-btn" onclick="toggleSoundAlert()">
+                🔕 Suara Mati
+            </button>
+        </div>
+    </div>
+
+    <!-- MODUL SIARAN LANGSUNG OPERATOR (BEBAS BIAYA) -->
+    <div class="direct-broadcast-module">
+        <div class="module-header" onclick="toggleDirectForm()">
+            <div class="module-title">
+                <span>⚡ SIARAN MANDIRI VJ</span>
+                <span class="module-badge">Bypass Biaya</span>
+            </div>
+            <span id="form-toggle-indicator" style="color:#94a3b8; font-weight:bold; font-size:0.85rem;">Tutup ▲</span>
+        </div>
+
+        <div id="direct-form-area" class="module-form">
+            <div class="form-group">
+                <label class="form-label">Identitas Pengirim</label>
+                <input type="text" id="direct-name" class="form-input" value="INFORMASI LOUNGE">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Tipe Visual</label>
+                <select id="direct-type" class="form-select" onchange="handleDirectType()">
+                    <option value="RUNNING_TEXT">RUNNING TEXT</option>
+                    <option value="VIDEOTRON_TEXT" selected>VIDEOTRON TEXT</option>
+                    <option value="IMAGE">IMAGE / FOTO</option>
+                    <option value="VIDEO">VIDEO KLIP</option>
+                </select>
+            </div>
+
+            <div class="form-group full">
+                <label class="form-label">
+                    <span>Teks Pengumuman / Pesan</span>
+                    <button type="button" class="btn-add-tpl" onclick="promptAddTemplate()">➕ Tambah Mandiri</button>
+                </label>
+
+                <!-- Deretan Tombol Template Operator -->
+                <div id="operator-templates-container" class="operator-templates-scroll custom-scrollbar">
+                    <span class="opt-template-chip">Memuat template...</span>
+                </div>
+
+                <input type="text" id="direct-msg" class="form-input" placeholder="Ketik atau pilih pengumuman cepat di atas...">
+            </div>
+
+            <div class="form-group full" id="direct-url-group" style="display:none;">
+                <label class="form-label">Tautan URL Aset (JPG/PNG/MP4)</label>
+                <input type="url" id="direct-url" class="form-input" placeholder="https://contoh.com/gambar.jpg">
+            </div>
+
+            <div class="form-group full" style="margin-top:2px;">
+                <button type="button" class="btn-direct" onclick="triggerDirectBroadcast()">🚀 Mengudara ke Layar Panggung</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">
+        <span>📋 ANTREAN SAWERAN TAMU PENDING</span>
+    </div>
+
+    <div id="queue-grid" class="queue-grid">
+        <div class="empty-state">Memuat antrean aktif...</div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast-notification">
+        <span>✔ Siaran Operator Sukses Mengudara!</span>
+    </div>
+
+    <script>
+        const socket = io();
+        let soundAlertEnabled = false;
+
+        function playAlertSound() {
+            if (!soundAlertEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.15);
+                
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) { console.error("Audio API gagal:", e); }
+        }
+
+        function toggleSoundAlert() {
+            soundAlertEnabled = !soundAlertEnabled;
+            const btn = document.getElementById('sound-btn');
+            if (soundAlertEnabled) {
+                btn.classList.add('active');
+                btn.innerText = "🔔 Suara Aktif";
+                playAlertSound();
+            } else {
+                btn.classList.remove('active');
+                btn.innerText = "🔕 Suara Mati";
+            }
+        }
+
+        function toggleDirectForm() {
+            const formArea = document.getElementById('direct-form-area');
+            const indicator = document.getElementById('form-toggle-indicator');
+            if (formArea.style.display === 'none') {
+                formArea.style.display = 'grid';
+                indicator.innerText = 'Tutup ▲';
+            } else {
+                formArea.style.display = 'none';
+                indicator.innerText = 'Buka ▼';
+            }
+        }
+
+        function handleDirectType() {
+            const type = document.getElementById('direct-type').value;
+            const urlGroup = document.getElementById('direct-url-group');
+            if (type === 'IMAGE' || type === 'VIDEO') {
+                urlGroup.style.display = 'flex';
+                if (!document.getElementById('direct-url').value) {
+                    document.getElementById('direct-url').value = type === 'IMAGE'
+                        ? 'https://picsum.photos/1200/800'
+                        : 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+                }
+            } else {
+                urlGroup.style.display = 'none';
+            }
+        }
+
+        function applyOperatorTemplate(txt) {
+            const msgInput = document.getElementById('direct-msg');
+            msgInput.value = txt;
+            msgInput.focus();
+        }
+
+        function promptAddTemplate() {
+            const inputTxt = prompt("Ketik kalimat pengumuman internal baru untuk Operator/VJ:");
+            if (inputTxt && inputTxt.trim()) {
+                socket.emit('ADD_OPERATOR_TEMPLATE', { templateText: inputTxt.trim() });
+            }
+        }
+
+        function renderOperatorTemplates(templatesArr) {
+            const container = document.getElementById('operator-templates-container');
+            container.innerHTML = '';
+            
+            if (!templatesArr || templatesArr.length === 0) {
+                container.innerHTML = '<span class="opt-template-chip" onclick="applyOperatorTemplate(\'INFORMASI: Silakan menikmati hidangan.\')">✨ Pengumuman Standar</span>';
+                return;
+            }
+
+            templatesArr.forEach((tpl, index) => {
+                const chip = document.createElement('span');
+                chip.className = 'opt-template-chip';
+                
+                // Cari atau ambil sedikit teks awal sebagai label singkatan tombol jika diinginkan, atau tampilkan utuh
+                let label = tpl;
+                if (tpl.includes(':')) {
+                    label = tpl.split(':')[0]; // Bagian sebelum titik dua dijadikan judul chip
+                } else if (tpl.length > 25) {
+                    label = tpl.substring(0, 22) + '...';
+                }
+
+                chip.innerText = label;
+                chip.title = tpl;
+                chip.onclick = () => applyOperatorTemplate(tpl.includes(':') ? tpl.split(':').slice(1).join(':').trim() : tpl);
+                
+                container.appendChild(chip);
+            });
+        }
+
+        function triggerDirectBroadcast() {
+            const guestName = document.getElementById('direct-name').value.trim() || 'INFORMASI LOUNGE';
+            const mediaType = document.getElementById('direct-type').value;
+            const message = document.getElementById('direct-msg').value.trim();
+            const mediaUrl = document.getElementById('direct-url').value.trim();
+
+            const payload = {
+                guestName,
+                mediaType,
+                message,
+                mediaUrl
+            };
+
+            socket.emit('OPERATOR_DIRECT_BROADCAST', payload);
+
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+
+            document.getElementById('direct-msg').value = "";
+        }
+
+        async function fetchConfigAndQueue() {
+            try {
+                // Ambil konfigurasi template
+                const resCfg = await fetch('/api/tv/videotron-config');
+                const cfg = await resCfg.json();
+                if (cfg.operatorTemplates) {
+                    renderOperatorTemplates(cfg.operatorTemplates);
+                }
+            } catch (e) { console.error("Gagal memuat config:", e); }
+
+            try {
+                const resQ = await fetch('/api/tv/tipping-queue');
+                const queue = await resQ.json();
+                renderQueue(queue);
+            } catch (err) {
+                console.error("Gagal mengambil antrean:", err);
+                renderQueue([]);
+            }
+        }
+
+        function formatRoomName(roomId) {
+            if (!roomId) return 'Umum';
+            return roomId.replace('ROOM_', '').replace(/_/g, ' ');
+        }
+
+        function renderQueue(queue) {
+            const grid = document.getElementById('queue-grid');
+            grid.innerHTML = '';
+
+            if (!queue || queue.length === 0) {
+                grid.innerHTML = '<div class="empty-state">✨ Tidak ada antrean pengajuan saweran saat ini.</div>';
+                return;
+            }
+
+            queue.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'request-card';
+                card.id = `card-${item.id}`;
+
+                const timeStr = item.createdAt 
+                    ? new Date(item.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                    : 'Baru';
+
+                const tipVal = parseInt(item.tipAmount, 10) || 0;
+                const formattedTip = tipVal > 0 ? `Rp ${tipVal.toLocaleString('id-ID')}` : 'Gratis';
+
+                let mediaPreviewHTML = '';
+                if (item.mediaUrl && (item.mediaType === 'IMAGE' || item.mediaType === 'VIDEO')) {
+                    mediaPreviewHTML = `
+                        <img class="media-preview" src="${item.mediaType === 'VIDEO' ? 'https://picsum.photos/400/120?blur=5' : item.mediaUrl}" onerror="this.style.display='none'" alt="Preview">
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="room-badge">${formatRoomName(item.roomId)}</span>
+                        <span class="time-text">${timeStr}</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="guest-info">
+                            <span class="guest-name">${item.guestName || 'Tamu'}</span>
+                            <span class="tip-amount">${formattedTip}</span>
+                        </div>
+                        <span class="media-type-badge">${item.mediaType || 'TEXT'}</span>
+                        <div class="message-box">${item.message || '<i>(Tanpa teks)</i>'}</div>
+                        ${mediaPreviewHTML}
+                    </div>
+                    <div class="card-actions">
+                        <button type="button" class="btn-action btn-approve" onclick="approveRequest('${item.id}')">✔ Setujui</button>
+                        <button type="button" class="btn-action btn-reject" onclick="rejectRequest('${item.id}')">✖ Tolak</button>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function approveRequest(id) {
+            const card = document.getElementById(`card-${id}`);
+            if (card) card.style.opacity = '0.4';
+            socket.emit('APPROVE_VIDEOTRON_REQUEST', { requestId: id });
+        }
+
+        function rejectRequest(id) {
+            const card = document.getElementById(`card-${id}`);
+            if (card) card.style.opacity = '0.4';
+            socket.emit('REJECT_VIDEOTRON_REQUEST', { requestId: id });
+        }
+
+        socket.on('NEW_TIPPING_QUEUE', () => {
+            playAlertSound();
+            fetchConfigAndQueue();
+        });
+
+        socket.on('TIPPING_QUEUE_UPDATED', (updatedQueue) => {
+            renderQueue(updatedQueue);
+        });
+
+        socket.on('OPERATOR_TEMPLATES_UPDATED', (newList) => {
+            renderOperatorTemplates(newList);
+        });
+
+        socket.on('VIDEOTRON_REQUEST_REJECTED', () => {
+            fetchConfigAndQueue();
+        });
+
+        window.onload = () => {
+            fetchConfigAndQueue();
+        };
+    </script>
+</body>
+</html>

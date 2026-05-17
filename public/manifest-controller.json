@@ -1,0 +1,19 @@
+{
+    "name": "AA Controller",
+    "short_name": "Controller",
+    "description": "Professional Karaoke Controller System",
+    "start_url": "/controller",
+    "display": "fullscreen",
+    "orientation": "portrait",
+    "background_color": "#050508",
+    "theme_color": "#7c3aed",
+    "icons": [
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": ["entertainment", "music"]
+}

@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AA Karaoke — Remote Controller</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030014;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .active-tab-btn {
+            background: linear-gradient(135deg, #8b5cf6, #d946ef);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.35);
+        }
+
+        .glass {
+            background: rgba(15, 10, 34, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Hide scrollbars but keep scrolling working */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Vinyl Record spinning animation */
+        @keyframes vinyl-spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .animate-vinyl {
+            animation: vinyl-spin 10s linear infinite;
+        }
+
+        .animate-vinyl-paused {
+            animation-play-state: paused;
+        }
+
+        /* Premium Glowing Cards */
+        .glow-violet {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.12);
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .glow-rose {
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.12);
+            border-color: rgba(244, 63, 94, 0.2);
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+
+<body class="w-screen h-screen flex flex-col justify-between text-slate-100 overflow-hidden">
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center gap-4">
+        <div class="w-12 h-12 border-4 border-violet-500/20 border-t-violet-500 rounded-full animate-spin"></div>
+        <p class="text-violet-400 font-semibold text-sm tracking-wide">Menghubungkan ke Ruangan...</p>
+    </div>
+
+    <!-- Access Denied Screen -->
+    <div id="accessDeniedScreen"
+        class="hidden fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 text-center">
+        <div
+            class="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center text-red-500 text-4xl mb-4 animate-bounce">
+            🔒
+        </div>
+        <h1 class="text-2xl font-extrabold text-white">Akses Ditolak</h1>
+        <p class="text-slate-400 mt-2 text-sm max-w-xs leading-relaxed">Token akses salah atau kedaluwarsa. Silakan scan
+            ulang QR code yang tertera pada layar TV Karaoke.</p>
+        <div class="mt-6 text-xs text-slate-600 font-mono" id="deniedMeta">Room: Room 104</div>
+    </div>
+
+    <!-- Overtime / Session Lock Overlay -->
+    <div id="sessionLockOverlay"
+        class="hidden fixed inset-0 bg-slate-950/98 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur-md">
+        <!-- Glowing background orbs -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <div
+                class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-rose-900/10 rounded-full blur-[100px]">
+            </div>
+        </div>
+
+        <div
+            class="glass max-w-sm p-8 rounded-3xl border border-rose-500/20 shadow-2xl shadow-rose-950/20 z-10 flex flex-col items-center gap-6">
+            <div id="lockIconContainer"
+                class="w-20 h-20 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-500 text-4xl">
+                🔒
+            </div>
+            <div>
+                <h1 id="lockTitle" class="text-xl font-extrabold text-white tracking-tight uppercase">Sesi Belum Aktif
+                </h1>
+                <p id="lockMessage" class="text-slate-300 mt-2.5 text-xs max-w-xs mx-auto leading-relaxed">
+                    Silakan hubungi kasir untuk mengaktifkan remote controller ini.
+                </p>
+            </div>
+            <div
+                class="text-[10px] text-rose-400/60 font-mono tracking-widest uppercase bg-rose-950/30 px-4 py-1.5 rounded-full border border-rose-900/30">
+                AA KARAOKE REMOTE
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="glass px-6 py-4 flex justify-between items-center z-10 shrink-0 border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div
+                class="w-10 h-10 bg-gradient-to-tr from-violet-600 to-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-lg tracking-wider">
+                RC
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 id="roomDisplay" class="font-extrabold text-base leading-tight">Room 104</h1>
+                    <button onclick="changeRoomSelector()"
+                        class="text-[10px] bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded text-slate-300 transition font-bold uppercase tracking-wider">Ubah</button>
+                </div>
+                <p id="countdownDisplay" class="text-xs text-violet-400 font-bold tracking-wide">00:00 Sisa Sesi</p>
+            </div>
+        </div>
+
+        <button id="callStaffBtn"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-indigo-900/30">
+            <span id="callStaffIcon" class="flex items-center justify-center"><svg class="w-4 h-4 text-white"
+                    fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5">
+                    </path>
+                </svg></span> <span id="callStaffText">Panggil Staff</span>
+        </button>
+    </header>
+
+    <main class="flex-grow overflow-y-auto md:overflow-y-auto no-scrollbar p-3.5 md:p-6 space-y-3.5 md:space-y-6">
+
+        <!-- ── TAB 1: REMOTE CONTROLLER ── -->
+        <div id="tabContent_remote" class="tab-pane space-y-3.5 md:space-y-6">
+            <!-- Now Playing Overview (Centered Vinyl Disc at the top on portrait mobile) -->
+            <div
+                class="glass p-3 md:p-5 rounded-2xl border border-violet-500/10 flex flex-col sm:flex-row items-center gap-3.5 md:gap-5 relative overflow-hidden glow-violet text-center sm:text-left shrink-0">
+                <!-- Glowing Vinyl Record disc on top/left -->
+                <div
+                    class="relative w-14 h-14 md:w-16 md:h-16 shrink-0 rounded-full bg-slate-950 border-4 border-slate-800 flex items-center justify-center shadow-lg shadow-violet-500/20 overflow-hidden mx-auto sm:mx-0">
+                    <div id="vinylDisc"
+                        class="absolute inset-0 bg-gradient-to-tr from-slate-900 via-zinc-800 to-slate-900 rounded-full flex items-center justify-center animate-vinyl animate-vinyl-paused">
+                        <!-- Vinyl grooves -->
+                        <div
+                            class="w-10 h-10 md:w-12 md:h-12 rounded-full border border-zinc-700/40 flex items-center justify-center">
+                            <div
+                                class="w-7 h-7 md:w-8 md:h-8 rounded-full border border-zinc-700/60 flex items-center justify-center">
+                                <!-- Center label -->
+                                <div
+                                    class="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-violet-600 flex items-center justify-center">
+                                    <div class="w-1 h-1 md:w-1.5 md:h-1.5 rounded-full bg-white"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="min-w-0 flex-grow w-full">
+                    <span
+                        class="text-[9px] text-violet-400 font-extrabold uppercase tracking-widest block mb-0.5">Sedang
+                        Memutar</span>
+                    <h3 id="currentTitle" class="text-sm md:text-base font-extrabold text-white truncate leading-tight">
+                        Tidak Ada Lagu</h3>
+                    <p id="currentArtist" class="text-[11px] md:text-xs text-slate-400 truncate mt-0.5">Silakan
+                        tambahkan lagu ke antrean</p>
+
+                    <!-- Playback Progress placeholder -->
+                    <div
+                        class="w-full bg-slate-900 h-1 rounded-full overflow-hidden mt-2 relative border border-white/5">
+                        <div class="bg-gradient-to-r from-violet-500 to-fuchsia-500 h-full w-0 transition-all duration-300"
+                            id="progressBar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Symmetrical Console Grid (Nada & Fitur Left, Click Wheel Center, Saluran Vokal Right) -->
+            <div class="grid grid-cols-2 md:grid-cols-12 gap-3.5 md:gap-6 items-stretch">
+
+                <!-- LEFT PANEL: Nada Suara & Fitur Lain stacked (Order 2 on mobile, side-by-side with Right panel) -->
+                <div
+                    class="col-span-1 md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-3.5 md:gap-4 h-full order-2 md:order-1">
+                    <!-- Nada Suara Card -->
+                    <div
+                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-2.5 md:space-y-3.5 shadow-md">
+                        <h4
+                            class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 justify-center md:justify-start">
+                            <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4">
+                                </path>
+                            </svg>
+                            NADA SUARA
+                        </h4>
+                        <div class="grid grid-cols-3 gap-1.5 md:gap-2">
+                            <button onclick="sendPitch('down')"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                title="Nada Turun">
+                                <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"></path>
+                                </svg>
+                            </button>
+                            <button onclick="sendPitch('reset')"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-400 hover:text-white w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                title="Reset Nada">
+                                <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99">
+                                    </path>
+                                </svg>
+                            </button>
+                            <button onclick="sendPitch('up')"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                title="Nada Naik">
+                                <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15">
+                                    </path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Fitur Lain Card -->
+                    <div
+                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-2.5 md:space-y-3.5 shadow-md">
+                        <h4
+                            class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 justify-center md:justify-start">
+                            <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                                </path>
+                            </svg>
+                            FITUR LAIN
+                        </h4>
+                        <div class="grid grid-cols-2 gap-1.5 md:gap-2">
+                            <button id="muteBtn" onclick="toggleMute()"
+                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                title="Mute Suara">
+                                <span id="muteBtnIcon">
+                                    <svg class="w-4 h-4 md:w-5 md:h-5 text-red-400/80" fill="none" stroke="currentColor"
+                                        stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z">
+                                        </path>
+                                    </svg>
+                                </span>
+                            </button>
+                            <button id="lyricsBtn" onclick="toggleLyrics()"
+                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                title="Tutup Lirik">
+                                <span id="lyricsBtnIcon">
+                                    <svg class="w-4 h-4 md:w-5 md:h-5 text-slate-400" fill="none" stroke="currentColor"
+                                        stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M20.022 15.777A10.477 10.477 0 0022.066 12C20.774 7.662 16.756 4.5 12 4.5c-.993 0-1.953.138-2.863.395M6.228 6.228A10.45 10.45 0 0012 4.5c4.756 0 8.774 3.162 10.066 7.5a10.45 10.45 0 01-5.12 5.12m-1.428-1.428a3 3 0 11-4.243-4.243">
+                                        </path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"></path>
+                                    </svg>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CENTER PANEL: Click Wheel (Order 1 on mobile, takes full col-span-2) -->
+                <div
+                    class="col-span-2 md:col-span-4 lg:col-span-6 flex flex-col items-center justify-center order-1 md:order-2">
+                    <div
+                        class="glass p-3.5 md:p-6 rounded-3xl border border-white/5 flex flex-col items-center justify-center space-y-3 md:space-y-4 glow-violet w-full h-full justify-center">
+                        <h4
+                            class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <svg class="w-3.5 h-3.5 text-violet-400 animate-pulse" fill="none" stroke="currentColor"
+                                stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31c 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                                </path>
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            KONSOL KONTROL UTAMA
+                        </h4>
+
+                        <!-- Hardware style Click Wheel (Slightly smaller on mobile) -->
+                        <div
+                            class="relative w-44 h-44 md:w-52 md:h-52 rounded-full bg-slate-950 border-2 border-white/5 flex items-center justify-center p-2 shadow-inner shadow-black/80">
+                            <!-- Circular D-pad track background -->
+                            <div class="absolute inset-4 rounded-full border border-white/5 bg-slate-900/40"></div>
+
+                            <!-- Top: Volume Up -->
+                            <button onclick="sendVolume('up')"
+                                class="absolute top-2.5 md:top-3.5 w-14 h-11 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                title="Volume Up">
+                                <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                <span class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-0.5">VOL
+                                    +</span>
+                            </button>
+
+                            <!-- Bottom: Volume Down -->
+                            <button onclick="sendVolume('down')"
+                                class="absolute bottom-2.5 md:bottom-3.5 w-14 h-11 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                title="Volume Down">
+                                <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path>
+                                </svg>
+                                <span class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-0.5">VOL
+                                    -</span>
+                            </button>
+
+                            <!-- Left: Replay -->
+                            <button onclick="sendPlayback('replay')"
+                                class="absolute left-2.5 md:left-3.5 w-11 md:w-12 h-14 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                title="Replay">
+                                <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99">
+                                    </path>
+                                </svg>
+                                <span
+                                    class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-0.5">REPLAY</span>
+                            </button>
+
+                            <!-- Right: Next/Skip -->
+                            <button onclick="sendPlayback('next')"
+                                class="absolute right-2.5 md:right-3.5 w-11 md:w-12 h-14 flex flex-col items-center justify-center text-violet-400 hover:text-violet-200 active:scale-90 transition-all duration-100 z-10"
+                                title="Next Song">
+                                <svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                                </svg>
+                                <span
+                                    class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-0.5">NEXT</span>
+                            </button>
+
+                            <!-- Center Circular Button: Play/Pause -->
+                            <button id="centerPlayPauseBtn" onclick="togglePlayPauseRemote()"
+                                class="w-18 h-18 md:w-22 md:h-22 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-600 to-indigo-600 flex flex-col items-center justify-center shadow-lg shadow-violet-600/30 hover:shadow-violet-600/50 hover:scale-105 active:scale-95 transition-all duration-150 z-20 border border-white/10"
+                                title="Play / Pause">
+                                <svg id="centerPlayIcon" class="w-6 h-6 md:w-8 md:h-8 text-white filter drop-shadow"
+                                    fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z" />
+                                </svg>
+                                <svg id="centerPauseIcon"
+                                    class="w-6 h-6 md:w-8 md:h-8 text-white filter drop-shadow hidden"
+                                    fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Saluran Suara Vokal (Order 3 on mobile, side-by-side with Left panel) -->
+                <div
+                    class="col-span-1 md:col-span-4 lg:col-span-3 flex flex-col justify-between h-full order-3 md:order-3">
+                    <div
+                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 space-y-2.5 md:space-y-4 glow-violet flex flex-col justify-center h-full shadow-md">
+                        <h4
+                            class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2 justify-center md:justify-start">
+                            <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z">
+                                </path>
+                            </svg>
+                            SALURAN SUARA VOKAL
+                        </h4>
+
+                        <!-- Premium Segmented Radio Buttons with symbols -->
+                        <div
+                            class="grid grid-cols-3 gap-1 md:gap-2 bg-slate-950/60 p-1 md:p-1.5 rounded-2xl border border-white/5">
+                            <button id="audioBtn_stereo" onclick="sendAudioMode('stereo')"
+                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 bg-violet-600/10 border border-violet-500/20 text-violet-400 w-full glass glow-violet"
+                                title="Stereo (Vokal Ada)">
+                                <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z">
+                                    </path>
+                                </svg>
+                                <span
+                                    class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-1 md:mt-1.5">STEREO</span>
+                            </button>
+                            <button id="audioBtn_left" onclick="sendAudioMode('left')"
+                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
+                                title="Kiri (Tanpa Vokal)">
+                                <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z">
+                                    </path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 12h.01"></path>
+                                </svg>
+                                <span
+                                    class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-1 md:mt-1.5">L-CH</span>
+                            </button>
+                            <button id="audioBtn_right" onclick="sendAudioMode('right')"
+                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
+                                title="Kanan (Tanpa Vokal)">
+                                <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5z">
+                                    </path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 12h.01"></path>
+                                </svg>
+                                <span
+                                    class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-1 md:mt-1.5">R-CH</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Sound Effects (SFX Wide Launchpad system) -->
+            <div class="glass p-3 md:p-5 rounded-3xl border border-white/5 space-y-2.5 md:space-y-4 glow-violet">
+                <h4
+                    class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <svg class="w-3.5 h-3.5 text-violet-400 animate-pulse" fill="none" stroke="currentColor"
+                        stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z">
+                        </path>
+                    </svg>
+                    EFEK SUARA INTERAKTIF (LAUNCHPAD)
+                </h4>
+
+                <div class="grid grid-cols-4 gap-2 md:gap-3">
+                    <button onclick="sendSFX('applause')"
+                        class="glass hover:bg-amber-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-amber-500/10 hover:border-amber-500/30 shadow-md shadow-amber-950/5 hover:shadow-amber-500/10 flex flex-col items-center justify-center gap-1 group glow-amber">
+                        <span
+                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">👏</span>
+                        <span
+                            class="text-[8px] md:text-[9px] uppercase font-black text-amber-400 tracking-widest block">Applause</span>
+                    </button>
+                    <button onclick="sendSFX('cheers')"
+                        class="glass hover:bg-emerald-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-emerald-500/10 hover:border-emerald-500/30 shadow-md shadow-emerald-950/5 hover:shadow-emerald-500/10 flex flex-col items-center justify-center gap-1 group glow-emerald">
+                        <span
+                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">🎉</span>
+                        <span
+                            class="text-[8px] md:text-[9px] uppercase font-black text-emerald-400 tracking-widest block">Cheers</span>
+                    </button>
+                    <button onclick="sendSFX('laughter')"
+                        class="glass hover:bg-blue-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-blue-500/10 hover:border-blue-500/30 shadow-md shadow-blue-950/5 hover:shadow-blue-500/10 flex flex-col items-center justify-center gap-1 group glow-blue">
+                        <span
+                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">😂</span>
+                        <span
+                            class="text-[8px] md:text-[9px] uppercase font-black text-blue-400 tracking-widest block">Laughter</span>
+                    </button>
+                    <button onclick="sendSFX('booing')"
+                        class="glass hover:bg-rose-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-rose-500/10 hover:border-rose-500/30 shadow-md shadow-rose-950/5 hover:shadow-rose-500/10 flex flex-col items-center justify-center gap-1 group glow-rose">
+                        <span
+                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">👎</span>
+                        <span
+                            class="text-[8px] md:text-[9px] uppercase font-black text-rose-400 tracking-widest block">Booing</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ── TAB 2: LAGU (LOCAL LIBRARY) ── -->
+        <div id="tabContent_songs" class="tab-pane hidden space-y-4">
+            <!-- Search Bar -->
+            <div class="relative">
+                <input type="text" id="songQuery" oninput="debounceSearch()" placeholder="Cari Lagu atau Artis..."
+                    class="w-full bg-slate-900 border border-white/10 rounded-xl px-5 py-3.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500">
+                <span class="absolute right-4 top-3.5 text-slate-500">🔍</span>
+            </div>
+
+            <!-- Song List -->
+            <div id="songsList" class="space-y-2">
+                <!-- Dynamically Rendered -->
+            </div>
+        </div>
+
+
+
+
+
+        <!-- ── TAB 4: FOOD & BEVERAGES ── -->
+        <div id="tabContent_fnb" class="tab-pane hidden space-y-6">
+            <!-- Category Horizontal Scroller -->
+            <div id="fnbCategories" class="flex gap-2 overflow-x-auto no-scrollbar py-1 shrink-0">
+                <!-- Dynamically Loaded -->
+            </div>
+
+            <!-- Product Cards -->
+            <div id="fnbMenu" class="grid grid-cols-2 gap-4">
+                <!-- Dynamically Loaded -->
+            </div>
+        </div>
+
+
+        <!-- ── TAB 5: TAGIHAN (BILL & CART) ── -->
+        <div id="tabContent_bill" class="tab-pane hidden space-y-6">
+            <!-- Shopping Cart Panel -->
+            <div id="cartSection" class="hidden glass p-5 rounded-2xl border border-violet-500/20 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h4 class="font-extrabold text-sm text-white uppercase tracking-wider">Keranjang Pesanan</h4>
+                    <span id="cartCountBadge"
+                        class="bg-violet-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0 ITEM</span>
+                </div>
+
+                <div id="cartItemsList" class="space-y-3 divide-y divide-white/5">
+                    <!-- Dynamically Rendered -->
+                </div>
+
+                <div class="border-t border-white/10 pt-4 flex justify-between items-center">
+                    <div>
+                        <span class="text-[10px] text-slate-400 font-bold block">Total Belanja</span>
+                        <span id="cartTotalDisplay" class="text-base font-extrabold text-emerald-400">Rp 0</span>
+                    </div>
+                    <button onclick="submitOrder()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-5 py-3 rounded-xl transition duration-150 active:scale-95 shadow-md shadow-emerald-900/30">
+                        Kirim Pesanan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Placed Orders -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest">Detail Tagihan Ruangan</h4>
+
+                <div class="glass p-5 rounded-2xl space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Sewa Ruangan</span>
+                        <span id="bill_room" class="font-semibold text-white">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Pesanan F&B</span>
+                        <span id="bill_fnb" class="font-semibold text-white">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Layanan Pemandu Lagu (PL)</span>
+                        <span id="bill_pl" class="font-semibold text-white">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Paket Check-in</span>
+                        <span id="bill_package" class="font-semibold text-white">Rp 0</span>
+                    </div>
+                    <div class="border-t border-white/5 pt-3 flex justify-between">
+                        <span class="text-slate-400">Subtotal</span>
+                        <span id="bill_subtotal" class="font-semibold text-white">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>Pajak (PB1)</span>
+                        <span id="bill_tax">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>Service Charge</span>
+                        <span id="bill_service">Rp 0</span>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 flex justify-between items-end">
+                        <span class="font-extrabold text-white">Total Tagihan Sementara</span>
+                        <span id="bill_grandtotal" class="font-black text-lg text-emerald-400">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Bill History -->
+            <div class="space-y-3" id="placedOrdersSection">
+                <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest">Riwayat Pesanan Anda</h4>
+                <div id="placedOrdersList" class="space-y-2">
+                    <!-- Dynamically Rendered -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ── TAB 3: PLAYLIST / ANTREAN ── -->
+        <div id="tabContent_playlist" class="tab-pane hidden space-y-4">
+            <div class="flex justify-between items-center bg-slate-900/40 p-4 rounded-xl border border-white/5">
+                <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                        </path>
+                    </svg>
+                    Daftar Antrean Lagu
+                </h3>
+                <span id="queueCountBadge"
+                    class="bg-violet-600/20 text-violet-400 border border-violet-500/20 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">0
+                    LAGU</span>
+            </div>
+
+            <div id="playlistContainer" class="space-y-3">
+                <!-- Dynamically Rendered via JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="glass border-t border-white/5 grid grid-cols-5 p-2 shrink-0 z-10 select-none">
+        <button onclick="switchTab('remote')" id="navBtn_remote"
+            class="active-tab-btn py-3 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 17.25v.008H9v-.008zm3-1.218c.11.169.3.27.5.27h.01c.2 0 .39-.101.5-.27l1.25-1.922a.75.75 0 00-.63-1.16H11.37a.75.75 0 00-.63 1.16l1.25 1.922zm0-9.014c-.11-.169-.3-.27-.5-.27h-.01c-.2 0-.39.101-.5.27L9.74 9.016a.75.75 0 00.63 1.16h3.26a.75.75 0 00.63-1.16L12 6.968zM21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                </path>
+            </svg>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">Remote</span>
+        </button>
+        <button onclick="switchTab('songs')" id="navBtn_songs"
+            class="text-slate-400 hover:text-slate-200 py-3 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3">
+                </path>
+            </svg>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">Lagu</span>
+        </button>
+        <button onclick="switchTab('playlist')" id="navBtn_playlist"
+            class="text-slate-400 hover:text-slate-200 py-3 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-200 relative">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
+                </path>
+            </svg>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">Antrean</span>
+        </button>
+        <button onclick="switchTab('fnb')" id="navBtn_fnb"
+            class="text-slate-400 hover:text-slate-200 py-3 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z">
+                </path>
+            </svg>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">F&B</span>
+        </button>
+        <button onclick="switchTab('bill')" id="navBtn_bill"
+            class="text-slate-400 hover:text-slate-200 py-3 rounded-xl flex flex-col items-center justify-center gap-1 relative transition-all duration-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+            </svg>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider">Tagihan</span>
+            <!-- Cart badge overlay -->
+            <span id="navCartDot"
+                class="hidden absolute top-2 right-4 w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+        </button>
+    </nav>
+
+    <!-- Socket.IO Client -->
+    <script>
+        const isNextDevPort = window.location.port === '3000';
+        const socketUrlForScript = isNextDevPort 
+            ? `${window.location.protocol}//${window.location.hostname}:3001`
+            : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+        document.write(`<script src="${socketUrlForScript}/socket.io/socket.io.js"><\/script>`);
+    </script>
+    <script>
+        // Core states
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomId = urlParams.get('room') || '104';
+        const providedToken = urlParams.get('token') || '';
+
+        // Dynamic API & Socket Server Base URL Detection
+        const isApiDevPort = window.location.port === '3000';
+        const apiBase = isApiDevPort 
+            ? `${window.location.protocol}//${window.location.hostname}:3001`
+            : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+
+        let socket = null;
+        let roomData = null;
+        let sessionData = null;
+        let pricingData = [];
+        let roomTypesData = [];
+        let activePromosData = [];
+        let settingsData = {};
+
+        let menuProducts = [];
+        let selectedCategory = 'ALL';
+
+        // Cart State
+        let cart = {}; // { productId: { product, qty } }
+
+        // Queue state
+        let roomQueue = [];
+        let currentPlayingSong = null;
+        let isPlaying = false;
+
+        // Mute & Lyrics states
+        let isMuted = false;
+        let lyricsOff = false;
+        let activeAudioMode = 'stereo';
+
+        // Timer references
+        let searchTimeout = null;
+        let countdownInterval = null;
+
+        // Formatter helper
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        // ── 1. Tab Navigation ───────────────────────────────────────────────
+        function switchTab(tabId) {
+            // Hide all panes
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            // Remove active classes from buttons
+            document.querySelectorAll('nav button').forEach(el => {
+                el.className = "text-slate-400 hover:text-slate-200 py-3 rounded-xl flex flex-col items-center justify-center gap-1 relative transition-all duration-200";
+            });
+
+            // Show target
+            document.getElementById(`tabContent_${tabId}`).classList.remove('hidden');
+            document.getElementById(`navBtn_${tabId}`).className = "active-tab-btn py-3 rounded-xl flex flex-col items-center justify-center gap-1 relative transition-all duration-200";
+
+            if (tabId === 'songs') {
+                debounceSearch(); // Load initial songs
+            } else if (tabId === 'playlist') {
+                renderPlaylist(roomQueue, currentPlayingSong);
+            } else if (tabId === 'fnb' && menuProducts.length === 0) {
+                loadFnBMenu();
+            }
+        }
+
+        function lockRemote(type) {
+            const overlay = document.getElementById('sessionLockOverlay');
+            const lockIcon = document.getElementById('lockIconContainer');
+            const lockTitle = document.getElementById('lockTitle');
+            const lockMessage = document.getElementById('lockMessage');
+
+            if (overlay) overlay.classList.remove('hidden');
+
+            if (type === 'NOT_ACTIVE') {
+                if (lockIcon) {
+                    lockIcon.textContent = '🔒';
+                    lockIcon.className = 'w-20 h-20 bg-violet-500/10 rounded-full flex items-center justify-center text-violet-400 text-4xl';
+                }
+                if (lockTitle) lockTitle.textContent = 'Sesi Belum Aktif';
+                if (lockMessage) lockMessage.textContent = 'Silakan hubungi kasir untuk mengaktifkan remote controller ini.';
+            } else if (type === 'OVERTIME') {
+                if (lockIcon) {
+                    lockIcon.textContent = '⌛';
+                    lockIcon.className = 'w-20 h-20 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-500 text-4xl animate-bounce';
+                }
+                if (lockTitle) lockTitle.textContent = 'Waktu Sesi Selesai';
+                if (lockMessage) lockMessage.textContent = 'Waktu bernyanyi Anda telah habis. Silakan hubungi kasir untuk menambah waktu atau melakukan checkout.';
+            }
+        }
+
+        function unlockRemote() {
+            const overlay = document.getElementById('sessionLockOverlay');
+            if (overlay) overlay.classList.add('hidden');
+        }
+
+        // ── 2. Load Session & Validation ────────────────────────────────────
+        async function loadRoomSession() {
+            try {
+                const res = await fetch(`${apiBase}/api/tv/room-session?roomId=${roomId}`);
+                if (!res.ok) throw new Error("Gagal mengambil data sesi");
+
+                const data = await res.json();
+
+
+
+                roomData = data.room;
+                sessionData = data.session;
+                pricingData = data.pricing || [];
+                roomTypesData = data.roomTypes || [];
+                activePromosData = data.activePromos || [];
+                settingsData = data.settings || {};
+
+                document.getElementById('roomDisplay').textContent = `Room ${roomData?.name || roomId}`;
+                document.getElementById('loadingScreen').classList.add('hidden');
+
+                if (!sessionData) {
+                    lockRemote("NOT_ACTIVE");
+                } else {
+                    unlockRemote();
+                }
+
+                // Render components
+                updateStaffCallButton();
+                initCountdown();
+                recalculateRealtimeBill();
+                renderPlacedOrders();
+
+            } catch (err) {
+                console.error(err);
+                alert("Koneksi bermasalah. Mencoba lagi...");
+                setTimeout(loadRoomSession, 3000);
+            }
+        }
+
+        // ── 3. Live Countdown Timer ─────────────────────────────────────────
+        function initCountdown() {
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (!sessionData || !sessionData.startTime) {
+                document.getElementById('countdownDisplay').textContent = "Sesi Belum Aktif";
+                lockRemote("NOT_ACTIVE");
+                return;
+            }
+
+            const durationHours = sessionData.duration || 1;
+            const startMs = new Date(sessionData.startTime).getTime();
+            const totalSessionMs = durationHours * 60 * 60 * 1000;
+            const endMs = startMs + totalSessionMs;
+
+            function updateTimer() {
+                const now = Date.now();
+                const remainingMs = endMs - now;
+
+                if (remainingMs <= 0) {
+                    document.getElementById('countdownDisplay').textContent = "Waktu Selesai";
+                    document.getElementById('countdownDisplay').className = "text-xs text-red-500 font-bold tracking-wide";
+                    clearInterval(countdownInterval);
+                    lockRemote("OVERTIME");
+                    return;
+                }
+
+                unlockRemote();
+
+                // Format HH:MM:SS
+                const hours = Math.floor(remainingMs / (1000 * 60 * 60));
+                const mins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((remainingMs % (1000 * 60)) / 1000);
+
+                const hoursStr = hours > 0 ? `${hours}:` : '';
+                const minsStr = mins.toString().padStart(2, '0');
+                const secsStr = secs.toString().padStart(2, '0');
+
+                document.getElementById('countdownDisplay').textContent = `${hoursStr}${minsStr}:${secsStr} Sisa Sesi`;
+                document.getElementById('countdownDisplay').className = "text-xs text-violet-400 font-bold tracking-wide";
+            }
+
+            countdownInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+
+        // ── 4. Recalculate Live Bill ────────────────────────────────────────
+        function recalculateRealtimeBill() {
+            if (!roomData || !sessionData) return;
+
+            const now = Date.now();
+
+            // Ported calculation algorithm
+            const totals = calculateTotals(roomData, sessionData, pricingData, roomTypesData, activePromosData, settingsData, now);
+            if (!totals) return;
+
+            document.getElementById('bill_room').textContent = formatRupiah(totals.roomBill);
+            document.getElementById('bill_fnb').textContent = formatRupiah(totals.orderBill);
+            document.getElementById('bill_pl').textContent = formatRupiah(totals.packagePrice); // PL/Package total representation
+            document.getElementById('bill_package').textContent = formatRupiah(totals.packagePrice);
+            document.getElementById('bill_subtotal').textContent = formatRupiah(totals.subtotal);
+            document.getElementById('bill_tax').textContent = formatRupiah(totals.tax);
+            document.getElementById('bill_service').textContent = formatRupiah(totals.service);
+            document.getElementById('bill_grandtotal').textContent = formatRupiah(totals.grandTotal);
+        }
+
+        // Ported logic
+        function calculateRoomBill(room, session, pricing, roomTypes, activePromos, settings, currentTime) {
+            if (!room || !session) return 0;
+            const rType = roomTypes.find(rt => rt.name === room.type);
+            const isTimeBased = rType ? rType.isTimeBased : true;
+            if (!isTimeBased) return 0;
+            if (!session.startTime) return 0;
+
+            const start = new Date(session.startTime).getTime();
+            const totalDurationHours = (currentTime - start) / (1000 * 60 * 60);
+
+            const sessionStartDate = new Date(session.startTime);
+            const startHour = sessionStartDate.getHours();
+            const startMinute = sessionStartDate.getMinutes();
+            const startTimeStr = `${startHour.toString().padStart(2, '0')}:${startMinute.toString().padStart(2, '0')}`;
+
+            const applicableRate = pricing.find(p => {
+                if (p.roomType !== room.type) return false;
+                if (p.startTime === p.endTime) return true;
+                if (p.startTime < p.endTime) return startTimeStr >= p.startTime && startTimeStr <= p.endTime;
+                return startTimeStr >= p.startTime || startTimeStr <= p.endTime;
+            });
+
+            const hourlyRate = applicableRate ? applicableRate.price : room.pricePerHour;
+            const packageOrders = session.orders ? session.orders.filter(o => o.status !== 'CANCELLED' && o.type && o.type.startsWith('PACKAGE: ')) : [];
+
+            if (packageOrders.length === 0) {
+                const billedHours = Math.ceil(Math.max(session.duration || 1, totalDurationHours));
+                return billedHours * hourlyRate;
+            }
+
+            let totalPackageDuration = 0;
+            let firstPackageTime = currentTime;
+
+            packageOrders.forEach(o => {
+                const pkgName = o.type.replace('PACKAGE: ', '');
+                const promo = activePromos.find(p => p.name === pkgName);
+                if (promo && promo.type === 'PACKAGE' && promo.packageDuration) {
+                    totalPackageDuration += promo.packageDuration;
+                }
+                const oTime = new Date(o.createdAt).getTime();
+                if (oTime < firstPackageTime) firstPackageTime = oTime;
+            });
+
+            const TOLERANCE_MS = 60000;
+            const timeBeforeMs = Math.max(0, firstPackageTime - start);
+            const hoursBefore = timeBeforeMs > TOLERANCE_MS ? Math.ceil(timeBeforeMs / (1000 * 60 * 60)) : 0;
+
+            const timeAfterMs = Math.max(0, currentTime - firstPackageTime);
+            const hoursAfter = timeAfterMs / (1000 * 60 * 60);
+
+            const billableOvertime = Math.ceil(Math.max(0, hoursAfter - totalPackageDuration));
+            return (hoursBefore + billableOvertime) * hourlyRate;
+        }
+
+        function calculateItemTax(price, qty, hasService, hasTax, serviceRate, taxRate) {
+            const rawSubtotal = price * qty;
+            let service = 0;
+            let tax = 0;
+            if (hasService) service = rawSubtotal * serviceRate;
+            if (hasTax) tax = (rawSubtotal + service) * taxRate;
+            return { dpp: rawSubtotal, service, tax, total: rawSubtotal + service + tax };
+        }
+
+        function calculateTotals(room, session, pricing, roomTypes, activePromos, settings, currentTime) {
+            if (!room || !session) return null;
+
+            const getRate = (key, def) => {
+                const val = settings[key];
+                if (val === undefined || val === null || val === "") return def;
+                return parseFloat(val) / 100;
+            };
+            const taxRate = getRate('taxRate', 0.11);
+            const serviceRate = getRate('serviceRate', 0.05);
+
+            const roomBill = calculateRoomBill(room, session, pricing, roomTypes, activePromos, settings, currentTime);
+
+            let orderBill = 0;
+            let estService = 0;
+            let estTax = 0;
+            let packagePrice = 0;
+
+            const orders = session.orders || [];
+            orders.forEach(order => {
+                if (order.status === 'CANCELLED') return;
+                if (order.type && order.type.startsWith('PACKAGE: ')) {
+                    packagePrice += (order.total || 0);
+                }
+            });
+
+            orders.forEach(order => {
+                if (order.status === 'CANCELLED') return;
+                if (!order.items) return;
+                order.items.forEach(item => {
+                    const product = item.product;
+                    if (product) {
+                        const priceToUse = (item.price !== undefined && item.price !== null) ? item.price : product.price;
+                        const r = calculateItemTax(priceToUse, item.qty, product.hasService, product.hasTax, serviceRate, taxRate);
+                        orderBill += r.dpp;
+                        estService += r.service;
+                        estTax += r.tax;
+                    }
+                });
+            });
+
+            if (roomBill > 0) {
+                const rType = roomTypes.find(rt => rt.name === room.type);
+                const relatedProduct = rType ? rType.relatedProduct : null;
+                const roomHasService = relatedProduct ? relatedProduct.hasService : true;
+                const roomHasTax = relatedProduct ? relatedProduct.hasTax : true;
+
+                const roomTax = calculateItemTax(roomBill, 1, roomHasService, roomHasTax, serviceRate, taxRate);
+                estService += roomTax.service;
+                estTax += roomTax.tax;
+            }
+
+            if (packagePrice > 0) {
+                const pkgTax = calculateItemTax(packagePrice, 1, true, true, serviceRate, taxRate);
+                estService += pkgTax.service;
+                estTax += pkgTax.tax;
+            }
+
+            const subtotal = roomBill + orderBill + packagePrice;
+            return {
+                roomBill,
+                orderBill,
+                packagePrice,
+                subtotal,
+                tax: estTax,
+                service: estService,
+                grandTotal: subtotal + estTax + estService
+            };
+        }
+
+        // ── 5. Placed Orders Renderer ───────────────────────────────────────
+        function renderPlacedOrders() {
+            const listEl = document.getElementById('placedOrdersList');
+            if (!sessionData || !sessionData.orders || sessionData.orders.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 text-slate-500 text-xs">
+                        Belum ada riwayat pesanan makanan/minuman.
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            // Group and render active orders
+            sessionData.orders.forEach(order => {
+                const dateStr = new Date(order.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+                let statusBadge = '';
+                if (order.status === 'PENDING_KITCHEN') statusBadge = '<span class="text-amber-400 font-bold">Dapur</span>';
+                else if (order.status === 'COOKING') statusBadge = '<span class="text-indigo-400 font-bold">Dimasak</span>';
+                else if (order.status === 'COMPLETED') statusBadge = '<span class="text-emerald-400 font-bold">Selesai</span>';
+                else if (order.status === 'CANCELLED') statusBadge = '<span class="text-red-500 font-bold">Batal</span>';
+
+                let itemsHtml = '';
+                if (order.items) {
+                    order.items.forEach(it => {
+                        itemsHtml += `<div class="text-xs text-slate-400 mt-1 flex justify-between">
+                            <span>• ${it.product?.name || 'Item'}</span>
+                            <span>x${it.qty}</span>
+                        </div>`;
+                    });
+                }
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "glass p-4 rounded-xl space-y-1";
+                itemDiv.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-violet-400">Order #${order.id.slice(-4).toUpperCase()}</span>
+                        <div class="flex gap-2 items-center text-xs">
+                            <span class="text-slate-500 font-mono">${dateStr}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    ${itemsHtml}
+                    <div class="border-t border-white/5 pt-2 flex justify-between text-xs font-bold mt-2">
+                        <span>Total</span>
+                        <span class="text-emerald-400">${formatRupiah(order.total)}</span>
+                    </div>
+                `;
+                listEl.appendChild(itemDiv);
+            });
+        }
+
+        // ── 6. Remote Sockets Emitter ───────────────────────────────────────
+        function initSockets() {
+            const isNextDevPort = window.location.port === '3000';
+            const socketUrl = isNextDevPort 
+                ? `${window.location.protocol}//${window.location.hostname}:3001`
+                : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+            socket = io(socketUrl, {
+                transports: ['websocket', 'polling'],
+                reconnectionAttempts: Infinity,
+                reconnectionDelay: 3000
+            });
+
+            socket.on('connect', () => {
+                socket.emit('join-room', roomId);
+                socket.emit('client-action', { event: 'request-queue', data: { roomId } });
+            });
+
+            socket.on('queue-update', (data) => {
+                if (data.roomId !== roomId) return;
+
+                // Store queue state globally
+                roomQueue = data.queue || [];
+                currentPlayingSong = data.currentSong || null;
+
+                // Update Current Playing Block
+                const titleEl = document.getElementById('currentTitle');
+                const artistEl = document.getElementById('currentArtist');
+
+                if (currentPlayingSong) {
+                    titleEl.textContent = currentPlayingSong.title;
+                    titleEl.className = "text-base font-extrabold text-white truncate leading-tight";
+                    artistEl.textContent = currentPlayingSong.artist;
+
+                    // Sync play state
+                    isPlaying = !data.paused; // check if paused is provided in socket payload
+                    const playIcon = document.getElementById('centerPlayIcon');
+                    const pauseIcon = document.getElementById('centerPauseIcon');
+                    const disc = document.getElementById('vinylDisc');
+
+                    if (isPlaying) {
+                        if (playIcon) playIcon.classList.add('hidden');
+                        if (pauseIcon) pauseIcon.classList.remove('hidden');
+                        if (disc) disc.classList.remove('animate-vinyl-paused');
+                    } else {
+                        if (playIcon) playIcon.classList.remove('hidden');
+                        if (pauseIcon) pauseIcon.classList.add('hidden');
+                        if (disc) disc.classList.add('animate-vinyl-paused');
+                    }
+                } else {
+                    titleEl.textContent = "Tidak Ada Lagu";
+                    titleEl.className = "text-base font-extrabold text-slate-500 truncate leading-tight";
+                    artistEl.textContent = "Silakan tambahkan lagu ke antrean";
+
+                    // Sync play state
+                    isPlaying = false;
+                    const playIcon = document.getElementById('centerPlayIcon');
+                    const pauseIcon = document.getElementById('centerPauseIcon');
+                    const disc = document.getElementById('vinylDisc');
+                    if (playIcon) playIcon.classList.remove('hidden');
+                    if (pauseIcon) pauseIcon.classList.add('hidden');
+                    if (disc) disc.classList.add('animate-vinyl-paused');
+                }
+
+                // Render dynamic playlist tab
+                renderPlaylist(roomQueue, currentPlayingSong);
+            });
+
+            // Triggered on any room/billing changes
+            socket.on('order-update', (data) => {
+                if (data.sessionId === sessionData?.id) {
+                    loadRoomSession();
+                }
+            });
+
+            // Real-time Session Sync for Remote Controller
+            socket.on('session-start', () => loadRoomSession());
+            socket.on('session-end', () => loadRoomSession());
+            socket.on('session-updated', () => loadRoomSession());
+            socket.on('room-update', () => loadRoomSession());
+            socket.on('room_updated', () => loadRoomSession());
+
+            // Real-time Staff Call Status Sync
+            socket.on('call-staff', (data) => {
+                if (data.roomId === roomId) {
+                    if (roomData) {
+                        roomData.callingStaff = data.calling;
+                        updateStaffCallButton();
+                    } else {
+                        loadRoomSession();
+                    }
+                }
+            });
+        }
+
+        function sendPlayback(action) {
+            if (!socket) return;
+            socket.emit('client-action', { event: 'control-playback', data: { roomId, action } });
+        }
+
+        function togglePlayPauseRemote() {
+            if (!currentPlayingSong) return;
+            isPlaying = !isPlaying;
+            const playIcon = document.getElementById('centerPlayIcon');
+            const pauseIcon = document.getElementById('centerPauseIcon');
+            const disc = document.getElementById('vinylDisc');
+
+            if (isPlaying) {
+                sendPlayback('play');
+                if (playIcon) playIcon.classList.add('hidden');
+                if (pauseIcon) pauseIcon.classList.remove('hidden');
+                if (disc) disc.classList.remove('animate-vinyl-paused');
+            } else {
+                sendPlayback('pause');
+                if (playIcon) playIcon.classList.remove('hidden');
+                if (pauseIcon) pauseIcon.classList.add('hidden');
+                if (disc) disc.classList.add('animate-vinyl-paused');
+            }
+        }
+
+        function sendVolume(action) {
+            if (!socket) return;
+            socket.emit('client-action', { event: 'control-volume', data: { roomId, action } });
+        }
+
+        function toggleMute() {
+            if (!socket) return;
+            isMuted = !isMuted;
+            const muteBtn = document.getElementById('muteBtn');
+            const iconSpan = document.getElementById('muteBtnIcon');
+            if (isMuted) {
+                socket.emit('client-action', { event: 'control-volume', data: { roomId, action: 'mute' } });
+                if (muteBtn) muteBtn.className = "w-full bg-red-600/20 border border-red-500/30 text-red-400 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100 glow-rose";
+                if (iconSpan) {
+                    iconSpan.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6L11.47 3.53a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"></path></svg>`;
+                }
+            } else {
+                socket.emit('client-action', { event: 'control-volume', data: { roomId, action: 'unmute' } });
+                if (muteBtn) muteBtn.className = "w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100";
+                if (iconSpan) {
+                    iconSpan.innerHTML = `<svg class="w-5 h-5 text-red-400/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"></path></svg>`;
+                }
+            }
+        }
+
+        function sendAudioMode(mode) {
+            if (!socket) return;
+            activeAudioMode = mode;
+            socket.emit('client-action', { event: 'control-audio', data: { roomId, mode } });
+
+            const btnStereo = document.getElementById('audioBtn_stereo');
+            const btnLeft = document.getElementById('audioBtn_left');
+            const btnRight = document.getElementById('audioBtn_right');
+
+            if (!btnStereo || !btnLeft || !btnRight) return;
+
+            // Reset all to inactive classes
+            const inactiveClass = "flex flex-col items-center justify-center py-3.5 rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass";
+            const activeClass = "flex flex-col items-center justify-center py-3.5 rounded-xl transition-all duration-150 bg-violet-600/10 border border-violet-500/20 text-violet-400 w-full glass glow-violet";
+
+            btnStereo.className = mode === 'stereo' ? activeClass : inactiveClass;
+            btnLeft.className = mode === 'left' ? activeClass : inactiveClass;
+            btnRight.className = mode === 'right' ? activeClass : inactiveClass;
+        }
+
+        function sendPitch(action) {
+            if (!socket) return;
+            socket.emit('client-action', { event: 'control-pitch', data: { roomId, action } });
+        }
+
+        function toggleLyrics() {
+            if (!socket) return;
+            lyricsOff = !lyricsOff;
+            const btn = document.getElementById('lyricsBtn');
+            const iconSpan = document.getElementById('lyricsBtnIcon');
+
+            socket.emit('client-action', { event: 'control-lyrics', data: { roomId, enabled: !lyricsOff } });
+
+            if (lyricsOff) {
+                if (btn) btn.className = "w-full bg-purple-600/20 border border-purple-500/30 text-purple-400 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100 glow-violet";
+                if (iconSpan) {
+                    iconSpan.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>`;
+                }
+            } else {
+                if (btn) btn.className = "w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100";
+                if (iconSpan) {
+                    iconSpan.innerHTML = `<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M20.022 15.777A10.477 10.477 0 0022.066 12C20.774 7.662 16.756 4.5 12 4.5c-.993 0-1.953.138-2.863.395M6.228 6.228A10.45 10.45 0 0012 4.5c4.756 0 8.774 3.162 10.066 7.5a10.45 10.45 0 01-5.12 5.12m-1.428-1.428a3 3 0 11-4.243-4.243"></path><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"></path></svg>`;
+                }
+            }
+        }
+
+        function sendSFX(sfxType) {
+            if (!socket) return;
+            socket.emit('client-action', { event: 'control-sfx', data: { roomId, sfxType } });
+        }
+
+        function changeRoomSelector() {
+            if (confirm("Apakah Anda yakin ingin memindahkan tablet ini ke ruangan lain?")) {
+                localStorage.removeItem("aa_karwin_tablet_room");
+                window.location.href = "/tv/select-room.html";
+            }
+        }
+
+        // Call staff waiter
+        async function toggleCallStaff() {
+            if (!roomData) return;
+            const targetState = !roomData.callingStaff;
+
+            try {
+                const res = await fetch(`${apiBase}/api/tv/toggle-staff`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roomId, calling: targetState })
+                });
+
+                if (res.ok) {
+                    roomData.callingStaff = targetState;
+                    updateStaffCallButton();
+                }
+            } catch (e) { }
+        }
+
+        function updateStaffCallButton() {
+            const btn = document.getElementById('callStaffBtn');
+            const txt = document.getElementById('callStaffText');
+            const icon = document.getElementById('callStaffIcon');
+
+            if (roomData && roomData.callingStaff) {
+                btn.className = "bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-amber-900/30 animate-pulse";
+                txt.textContent = "Memanggil...";
+                icon.innerHTML = `<svg class="w-4 h-4 text-white animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
+            } else {
+                btn.className = "bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-indigo-900/30";
+                txt.textContent = "Panggil Staff";
+                icon.innerHTML = `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
+            }
+        }
+
+        document.getElementById('callStaffBtn').addEventListener('click', toggleCallStaff);
+
+
+        // ── 7. Song Search & Queuing ────────────────────────────────────────
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(performSongSearch, 300);
+        }
+
+        async function performSongSearch() {
+            const query = document.getElementById('songQuery').value;
+            const container = document.getElementById('songsList');
+            container.innerHTML = '<div class="text-center py-10 text-slate-500 text-xs">Mencari...</div>';
+
+            try {
+                const res = await fetch(`${apiBase}/api/tv/songs?query=${encodeURIComponent(query)}&limit=30`);
+                if (!res.ok) throw new Error();
+
+                const songs = await res.json();
+
+                // Clear and render local results
+                container.innerHTML = '';
+
+                if (songs.length === 0) {
+                    const noLocal = document.createElement('div');
+                    noLocal.className = "text-center py-6 text-slate-500 text-xs";
+                    noLocal.textContent = "Lagu lokal tidak ditemukan.";
+                    container.appendChild(noLocal);
+                } else {
+                    songs.forEach(song => {
+                        const row = document.createElement('div');
+                        row.className = "glass p-4 rounded-xl flex justify-between items-center gap-4 hover:bg-white/5 transition";
+                        row.innerHTML = `
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-sm text-white truncate leading-snug">${song.title}</h4>
+                                <p class="text-xs text-slate-400 truncate mt-0.5">${song.artist}</p>
+                                <span class="text-[9px] text-violet-400 font-extrabold uppercase mt-1 inline-block bg-violet-950/40 px-1.5 py-0.5 rounded border border-violet-900/30">${song.language || 'Local'}</span>
+                            </div>
+                            <button onclick="queueLocalSong(${song.id}, this)" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl active:scale-95 transition shrink-0">
+                                Antrekan
+                            </button>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+
+                // If query is not empty, append YouTube Results Section
+                if (query.trim().length > 0) {
+                    const ytSection = document.createElement('div');
+                    ytSection.className = "pt-6 border-t border-white/5 mt-6 space-y-3";
+                    ytSection.innerHTML = `
+                        <div class="bg-red-500/10 border border-red-500/20 p-4 rounded-xl text-xs text-red-300 flex gap-3 leading-relaxed mb-4">
+                            <span class="text-lg shrink-0">⚠️</span>
+                            <span>Proses download lagu YouTube membutuhkan waktu 1-2 menit. Lagu akan otomatis diputar di TV ketika selesai didownload.</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-extrabold text-red-500 uppercase tracking-widest flex items-center gap-2">
+                                <span>🔴 Hasil Pencarian YouTube</span>
+                                <span id="ytSpinner" class="w-3.5 h-3.5 border-2 border-red-500/20 border-t-red-500 rounded-full animate-spin"></span>
+                            </h3>
+                        </div>
+                        <div id="ytResultsContainer" class="space-y-3">
+                            <div class="text-center py-6 text-slate-500 text-xs">Mencari di YouTube...</div>
+                        </div>
+                    `;
+                    container.appendChild(ytSection);
+
+                    searchYoutubeMerged(query);
+                }
+
+            } catch (e) {
+                container.innerHTML = '<div class="text-center py-10 text-slate-500 text-xs">Gagal mencari lagu.</div>';
+            }
+        }
+
+        async function queueLocalSong(songId, btn) {
+            btn.disabled = true;
+            btn.textContent = "Mengantre...";
+            try {
+                const res = await fetch(`${apiBase}/api/tv/queue-song`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roomId, songId })
+                });
+                if (res.ok) {
+                    btn.className = "bg-emerald-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shrink-0 cursor-default";
+                    btn.textContent = "Berhasil!";
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = "Antrekan";
+                alert("Gagal menambahkan lagu.");
+            }
+        }
+
+
+        // ── 8. YouTube Search & Queuing ──────────────────────────────────────
+        async function searchYoutubeMerged(query) {
+            const container = document.getElementById('ytResultsContainer');
+            const spinner = document.getElementById('ytSpinner');
+            if (!container) return;
+
+            // Ensure spinner and loading view are active when retrying
+            if (spinner) spinner.classList.remove('hidden');
+            container.innerHTML = '<div class="text-center py-6 text-slate-500 text-xs">Mencari di YouTube...</div>';
+
+            try {
+                const res = await fetch(`${apiBase}/api/tv/search-youtube?query=${encodeURIComponent(query)}`);
+                if (!res.ok) throw new Error();
+
+                const data = await res.json();
+                const results = data.results || [];
+
+                if (spinner) spinner.classList.add('hidden');
+
+                if (results.length === 0) {
+                    container.innerHTML = '<div class="text-center py-6 text-slate-500 text-xs">Lagu YouTube tidak ditemukan.</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                results.forEach(video => {
+                    const row = document.createElement('div');
+                    row.className = "glass p-3.5 rounded-xl flex gap-3.5 hover:bg-white/5 transition";
+                    row.innerHTML = `
+                        <img src="${video.thumbnail}" class="w-24 h-16 object-cover rounded-lg shrink-0 border border-white/5 shadow-md">
+                        <div class="min-w-0 flex-grow flex flex-col justify-between">
+                            <h4 class="font-extrabold text-xs text-white line-clamp-2 leading-snug">${video.title}</h4>
+                            <button onclick="queueYoutubeSong('${video.videoId}', '${escapeHtml(video.title)}', this)" class="bg-red-600 hover:bg-red-700 text-white text-[10px] font-black px-3 py-1.5 rounded-lg active:scale-95 transition uppercase self-end mt-2">
+                                Download & Antre
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            } catch (e) {
+                if (spinner) spinner.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="text-center py-6 flex flex-col items-center justify-center gap-3">
+                        <span class="text-slate-500 text-xs">Gagal mencari YouTube. Koneksi bermasalah atau terputus.</span>
+                        <button onclick="searchYoutubeMerged('${escapeHtml(query)}')" class="bg-red-600 hover:bg-red-700 text-white font-extrabold text-[10px] px-4 py-2 rounded-xl active:scale-95 transition uppercase tracking-wider">
+                            Coba Lagi
+                        </button>
+                    </div>ok
+                `;
+            }
+        }
+
+        async function queueYoutubeSong(videoId, title, btn) {
+            btn.disabled = true;
+            btn.textContent = "Memulai...";
+            try {
+                const res = await fetch(`${apiBase}/api/tv/queue-youtube`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roomId, videoId, title, artist: "YouTube" })
+                });
+
+                if (res.ok) {
+                    btn.className = "bg-emerald-600 text-white text-[10px] font-black px-3 py-1.5 rounded-lg shrink-0 cursor-default";
+                    btn.textContent = "Mendownload...";
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = "Download & Antre";
+                alert("Gagal memproses YouTube.");
+            }
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+
+        // ── 9. Food & Beverage Store Logic ──────────────────────────────────
+        async function loadFnBMenu() {
+            const catContainer = document.getElementById('fnbCategories');
+            const menuContainer = document.getElementById('fnbMenu');
+
+            catContainer.innerHTML = '<div class="text-slate-500 text-xs px-4">Loading...</div>';
+            menuContainer.innerHTML = '<div class="text-slate-500 text-xs col-span-2 py-10 text-center">Loading Menu...</div>';
+
+            try {
+                const res = await fetch(`${apiBase}/api/tv/menu`);
+                if (!res.ok) throw new Error();
+
+                menuProducts = await res.json();
+
+                // Get unique categories
+                const categories = ['ALL', ...new Set(menuProducts.map(p => p.category))];
+
+                catContainer.innerHTML = '';
+                categories.forEach(cat => {
+                    const btn = document.createElement('button');
+                    btn.className = `px-4 py-2 rounded-lg text-xs font-bold tracking-wide shrink-0 transition ${selectedCategory === cat ? 'bg-violet-600 text-white' : 'glass hover:bg-white/5 text-slate-300'}`;
+                    btn.textContent = cat;
+                    btn.onclick = () => {
+                        selectedCategory = cat;
+                        loadFnBMenu(); // Refresh layout
+                    };
+                    catContainer.appendChild(btn);
+                });
+
+                // Filter & render products
+                const filtered = selectedCategory === 'ALL' ? menuProducts : menuProducts.filter(p => p.category === selectedCategory);
+
+                menuContainer.innerHTML = '';
+                if (filtered.length === 0) {
+                    menuContainer.innerHTML = '<div class="text-slate-500 text-xs col-span-2 py-10 text-center">Menu tidak tersedia.</div>';
+                    return;
+                }
+
+                filtered.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = "glass p-4 rounded-2xl flex flex-col justify-between gap-3";
+
+                    const itemInCart = cart[p.id];
+                    let qtySelectorHtml = `
+                        <button onclick="addToCart(${p.id})" class="w-full bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-black py-2.5 rounded-xl transition active:scale-95 uppercase tracking-wider">
+                            Tambah
+                        </button>
+                    `;
+                    if (itemInCart) {
+                        qtySelectorHtml = `
+                            <div class="flex items-center justify-between bg-violet-950/40 rounded-xl p-1 border border-violet-900/30">
+                                <button onclick="changeCartQty(${p.id}, -1)" class="w-8 h-8 bg-violet-600 rounded-lg flex items-center justify-center font-black active:scale-90 transition">-</button>
+                                <span class="font-extrabold text-sm px-2 text-white">${itemInCart.qty}</span>
+                                <button onclick="changeCartQty(${p.id}, 1)" class="w-8 h-8 bg-violet-600 rounded-lg flex items-center justify-center font-black active:scale-90 transition">+</button>
+                            </div>
+                        `;
+                    }
+
+                    const isOut = p.stock <= 0 && !p.isService;
+                    const stockText = p.isService ? 'Ready' : `Stok: ${p.stock}`;
+
+                    card.innerHTML = `
+                        <div>
+                            <span class="text-[9px] text-violet-400 font-extrabold uppercase tracking-wide bg-violet-950/40 px-1.5 py-0.5 rounded border border-violet-900/30">${p.category}</span>
+                            <h4 class="font-extrabold text-sm text-white mt-1.5 leading-snug line-clamp-2">${p.name}</h4>
+                            <p class="text-xs text-slate-500 font-bold mt-1">${stockText}</p>
+                        </div>
+                        <div class="space-y-2 mt-2">
+                            <span class="text-base font-black text-emerald-400 block">${formatRupiah(p.price)}</span>
+                            ${isOut ? `<div class="text-center py-2 bg-red-950/20 border border-red-900/20 text-red-400 text-[10px] font-black rounded-xl uppercase tracking-wider">Habis</div>` : qtySelectorHtml}
+                        </div>
+                    `;
+                    menuContainer.appendChild(card);
+                });
+
+            } catch (e) {
+                menuContainer.innerHTML = '<div class="text-slate-500 text-xs col-span-2 py-10 text-center">Gagal memuat menu.</div>';
+            }
+        }
+
+
+        // ── 10. Shopping Cart Engine ────────────────────────────────────────
+        function addToCart(productId) {
+            const product = menuProducts.find(p => p.id === productId);
+            if (!product) return;
+
+            cart[productId] = { product, qty: 1 };
+
+            // Sync triggers
+            loadFnBMenu(); // Refresh product layout
+            updateCartDisplay();
+        }
+
+        function changeCartQty(productId, diff) {
+            if (!cart[productId]) return;
+
+            const item = cart[productId];
+            item.qty += diff;
+
+            if (item.qty <= 0) {
+                delete cart[productId];
+            } else if (!item.product.isService && item.qty > item.product.stock) {
+                item.qty = item.product.stock;
+                alert("Stok maksimal tercapai!");
+            }
+
+            loadFnBMenu();
+            updateCartDisplay();
+        }
+
+        function updateCartDisplay() {
+            const keys = Object.keys(cart);
+            const cartSection = document.getElementById('cartSection');
+            const navCartDot = document.getElementById('navCartDot');
+            const badge = document.getElementById('cartCountBadge');
+            const list = document.getElementById('cartItemsList');
+            const totalEl = document.getElementById('cartTotalDisplay');
+
+            if (keys.length === 0) {
+                cartSection.classList.add('hidden');
+                navCartDot.classList.add('hidden');
+                return;
+            }
+
+            cartSection.classList.remove('hidden');
+            navCartDot.classList.remove('hidden');
+            badge.textContent = `${keys.length} ITEM`;
+
+            list.innerHTML = '';
+            let total = 0;
+
+            keys.forEach(id => {
+                const item = cart[id];
+                const sub = item.product.price * item.qty;
+                total += sub;
+
+                const row = document.createElement('div');
+                row.className = "py-3 flex justify-between items-center gap-4 text-xs";
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <h5 class="font-bold text-white truncate max-w-[150px]">${item.product.name}</h5>
+                        <p class="text-slate-400 font-semibold mt-0.5">${formatRupiah(item.product.price)}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center bg-violet-950/20 rounded-lg p-0.5 border border-violet-900/25">
+                            <button onclick="changeCartQty(${id}, -1)" class="w-6 h-6 bg-violet-600 rounded flex items-center justify-center font-bold text-white text-xs active:scale-90">-</button>
+                            <span class="font-extrabold px-2.5 text-white">${item.qty}</span>
+                            <button onclick="changeCartQty(${id}, 1)" class="w-6 h-6 bg-violet-600 rounded flex items-center justify-center font-bold text-white text-xs active:scale-90">+</button>
+                        </div>
+                        <span class="font-extrabold text-emerald-400 shrink-0 min-w-[70px] text-right">${formatRupiah(sub)}</span>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            totalEl.textContent = formatRupiah(total);
+        }
+
+        async function submitOrder() {
+            if (!sessionData) return;
+
+            const keys = Object.keys(cart);
+            if (keys.length === 0) return;
+
+            const items = keys.map(id => ({
+                productId: parseInt(id),
+                qty: cart[id].qty
+            }));
+
+            try {
+                const res = await fetch(`${apiBase}/api/tv/place-order`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: sessionData.id,
+                        items
+                    })
+                });
+
+                if (res.ok) {
+                    alert("Pesanan berhasil dikirim ke dapur!");
+                    cart = {}; // Empty cart
+                    updateCartDisplay();
+                    loadRoomSession(); // Reload data
+                    switchTab('bill'); // Show bill tab
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                alert("Gagal mengirim pesanan. Silakan coba lagi.");
+            }
+        }
+
+
+        // ── 11. Playlist/Queue Tab Renderer & Controller ───────────────────
+        function renderPlaylist(queue, currentSong) {
+            const badge = document.getElementById('queueCountBadge');
+            const container = document.getElementById('playlistContainer');
+            if (!container) return;
+
+            badge.textContent = `${queue.length} LAGU`;
+            container.innerHTML = '';
+
+            // 1. Show currently playing song if exists
+            if (currentSong) {
+                const nowPlayingRow = document.createElement('div');
+                nowPlayingRow.className = "bg-gradient-to-r from-violet-950/60 to-fuchsia-950/40 p-4.5 rounded-2xl border border-violet-500/20 flex justify-between items-center gap-4 relative overflow-hidden";
+                nowPlayingRow.innerHTML = `
+                    <div class="min-w-0 flex-grow">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="bg-violet-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Sedang Memutar</span>
+                            ${currentSong.thumbnail ? '<span class="bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">YouTube</span>' : '<span class="bg-violet-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">Lokal</span>'}
+                        </div>
+                        <h4 class="font-extrabold text-sm text-white truncate leading-snug">${currentSong.title}</h4>
+                        <p class="text-xs text-violet-300/80 truncate mt-0.5">${currentSong.artist}</p>
+                    </div>
+                    <div class="flex items-center shrink-0 pr-1">
+                        <!-- Equalizer visualizer animation -->
+                        <div class="flex items-end gap-1 h-5 w-5">
+                            <div class="bg-violet-400 w-1 rounded-sm animate-[pulse_0.8s_infinite_alternate]" style="height: 60%"></div>
+                            <div class="bg-violet-400 w-1 rounded-sm animate-[pulse_0.8s_infinite_alternate_0.2s]" style="height: 100%"></div>
+                            <div class="bg-violet-400 w-1 rounded-sm animate-[pulse_0.8s_infinite_alternate_0.4s]" style="height: 40%"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(nowPlayingRow);
+            }
+
+            // 2. If queue is empty, show empty state message
+            if (queue.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = "glass p-8 text-center text-slate-500 text-xs rounded-2xl flex flex-col items-center justify-center gap-2";
+                emptyMsg.innerHTML = `
+                    <svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                    <span>Antrean kosong. Silakan cari lagu dan antrekan dari tab Lagu.</span>
+                `;
+                container.appendChild(emptyMsg);
+                return;
+            }
+
+            // 3. Render queued items
+            queue.forEach((song, idx) => {
+                const row = document.createElement('div');
+                row.className = "glass p-4 rounded-2xl flex justify-between items-center gap-4 hover:bg-white/5 transition duration-150";
+                row.innerHTML = `
+                    <div class="min-w-0 flex-grow">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-xs font-black text-slate-500 font-mono">${idx + 1}.</span>
+                            ${song.thumbnail ? '<span class="bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">YouTube</span>' : '<span class="bg-violet-600/30 text-violet-400 border border-violet-500/20 text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">Lokal</span>'}
+                        </div>
+                        <h4 class="font-extrabold text-sm text-white truncate leading-snug">${song.title}</h4>
+                        <p class="text-xs text-slate-400 truncate mt-0.5">${song.artist}</p>
+                    </div>
+                    <div class="flex items-center shrink-0 gap-1.5">
+                        <!-- Move Up -->
+                        ${idx > 0 ? `
+                            <button onclick="manageQueueRemote(${idx}, 'move', 'up')" class="bg-slate-900 border border-white/5 hover:border-white/10 text-slate-300 w-8 h-8 rounded-xl flex items-center justify-center active:scale-90 transition duration-100">
+                                <svg class="w-4 h-4 text-slate-400 hover:text-slate-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"></path></svg>
+                            </button>
+                        ` : '<div class="w-8 h-8"></div>'}
+                        <!-- Move Down -->
+                        ${idx < queue.length - 1 ? `
+                            <button onclick="manageQueueRemote(${idx}, 'move', 'down')" class="bg-slate-900 border border-white/5 hover:border-white/10 text-slate-300 w-8 h-8 rounded-xl flex items-center justify-center active:scale-90 transition duration-100">
+                                <svg class="w-4 h-4 text-slate-400 hover:text-slate-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+                            </button>
+                        ` : '<div class="w-8 h-8"></div>'}
+                        <!-- Delete/Remove -->
+                        <button onclick="manageQueueRemote(${idx}, 'remove')" class="bg-red-950/20 hover:bg-red-950/40 border border-red-500/10 hover:border-red-500/20 text-red-400 w-8 h-8 rounded-xl flex items-center justify-center active:scale-90 transition duration-100">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function manageQueueRemote(index, action, direction) {
+            if (!socket) return;
+            socket.emit('client-action', {
+                event: 'manage-queue',
+                data: { roomId, action, index, direction }
+            });
+        }
+
+        // Run Setup on Start
+        loadRoomSession();
+        initSockets();
+    </script>
+</body>
+
+</html>

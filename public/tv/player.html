@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AA Karaoke — TV Player</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030014;
+            overflow: hidden;
+        }
+        .text-glow {
+            text-shadow: 0 0 10px rgba(167, 139, 250, 0.4);
+        }
+        .neon-border {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+        }
+        .glass {
+            background: rgba(15, 10, 34, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        .bg-pulse {
+            animation: pulse-slow 8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between p-8 text-slate-100 select-none relative">
+
+    <!-- Glowing Background Orbs -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-1/4 -left-1/4 w-96 h-96 bg-purple-900/10 rounded-full blur-[100px] bg-pulse"></div>
+        <div class="absolute bottom-1/4 -right-1/4 w-96 h-96 bg-fuchsia-950/10 rounded-full blur-[100px] bg-pulse" style="animation-delay: 4s;"></div>
+    </div>
+
+    <!-- Video Player Container (Renders active video) -->
+    <div id="videoContainer" class="absolute inset-0 w-full h-full bg-black z-1"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="flex justify-between items-start z-10 w-full pointer-events-none">
+        <!-- Room Banner -->
+        <div class="glass px-6 py-3 rounded-2xl flex items-center gap-4 neon-border">
+            <div class="bg-gradient-to-r from-violet-600 to-indigo-600 w-12 h-12 rounded-xl flex items-center justify-center font-black text-xl tracking-wider shadow-lg shadow-violet-900/30">
+                TV
+            </div>
+            <div>
+                <h1 id="roomDisplay" class="font-extrabold text-xl tracking-tight text-white">Loading Room...</h1>
+                <p class="text-xs text-violet-400 font-bold uppercase tracking-widest">AA Karaoke</p>
+            </div>
+        </div>
+
+        <!-- Connection and Time Info -->
+        <div class="flex gap-3 items-center">
+            <!-- Connection Badge -->
+            <div class="glass px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold tracking-wider font-mono">
+                <span id="connIndicator" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                <span id="connStatus" class="uppercase text-slate-400">Offline</span>
+            </div>
+            <!-- Clock -->
+            <div class="glass px-5 py-2.5 rounded-xl flex flex-col items-end shadow-lg font-mono">
+                <span id="clock" class="text-lg font-extrabold text-white leading-none tracking-wider">00:00:00</span>
+                <span id="date" class="text-[10px] text-violet-400 font-bold uppercase tracking-wider mt-1">Senin, 1 Jan</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Center Content: Idle or Blocked Autoplay -->
+    <main class="flex-grow flex flex-col items-center justify-center z-10 w-full">
+        <!-- Idle State -->
+        <div id="idleState" class="flex flex-col items-center gap-6 max-w-lg text-center select-none">
+            <div class="w-24 h-24 bg-gradient-to-tr from-violet-600 to-fuchsia-600 rounded-3xl flex items-center justify-center text-4xl shadow-2xl shadow-violet-500/10 animate-bounce">
+                🎵
+            </div>
+            <div>
+                <h2 class="text-3xl font-extrabold text-white tracking-tight">Menunggu Lagu Selanjutnya</h2>
+                <p class="text-slate-400 mt-2 text-sm max-w-sm mx-auto leading-relaxed">Gunakan Mobile Controller di handphone Anda untuk mencari lagu dan menambahkannya ke antrean.</p>
+            </div>
+        </div>
+
+        <!-- Tap to Unmute Overlay -->
+        <div id="unmutePrompt" class="hidden flex flex-col items-center gap-6 max-w-lg text-center cursor-pointer glass p-8 rounded-3xl neon-border border-violet-500/30 bg-violet-950/20 shadow-2xl shadow-violet-950/20 z-20">
+            <div class="w-20 h-20 bg-violet-600 rounded-full flex items-center justify-center text-4xl shadow-lg shadow-violet-500/40 animate-pulse">
+                🔇
+            </div>
+            <div>
+                <h2 class="text-2xl font-black text-white uppercase tracking-wider">Klik Layar Untuk Bersuara</h2>
+                <p class="text-violet-300 mt-1.5 text-sm">Autoplay terdeteksi tanpa suara. Ketuk di mana saja pada layar ini untuk mengaktifkan audio.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Footer Layout -->
+    <footer class="w-full z-10 flex justify-between items-end gap-6 pointer-events-none">
+        <!-- Currently Playing Banner -->
+        <div id="playingBanner" class="hidden glass p-5 rounded-2xl flex items-center gap-5 max-w-xl neon-border border-violet-500/10 transition-all duration-1000 transform opacity-100 translate-y-0">
+            <div id="songThumbnail" class="w-24 h-16 bg-slate-800 rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-xl font-bold font-sans shadow-md border border-slate-700/50">
+                YOUTUBE
+            </div>
+            <div class="min-w-0">
+                <span class="text-[10px] text-violet-400 font-extrabold uppercase tracking-widest block mb-0.5">Sedang Memutar</span>
+                <h3 id="currentTitle" class="text-xl font-extrabold text-white truncate leading-tight tracking-tight">Judul Lagu</h3>
+                <p id="currentArtist" class="text-sm text-slate-400 font-medium truncate mt-0.5">Penyanyi</p>
+            </div>
+        </div>
+
+        <!-- Queue Overview -->
+        <div id="queueOverview" class="hidden glass px-5 py-4 rounded-2xl max-w-sm flex items-center gap-4 shrink-0 font-sans transition-all duration-1000 transform opacity-100 translate-y-0">
+            <div class="bg-violet-900/30 text-violet-300 w-10 h-10 rounded-xl flex items-center justify-center text-lg">
+                📋
+            </div>
+            <div>
+                <span class="text-[10px] text-violet-400 font-extrabold uppercase tracking-widest block mb-0.5">Antrean Berikutnya</span>
+                <p id="nextSongText" class="text-sm font-bold text-white truncate max-w-[200px]">Kosong</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Overlay Alerts -->
+    <div id="errorAlert" class="hidden absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-red-600 text-white font-bold px-6 py-3 rounded-full text-sm shadow-xl z-20 animate-bounce tracking-wide uppercase">
+        Cannot play file. Skipping...
+    </div>
+
+    <div id="bufferingSpinner" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20">
+        <div class="w-16 h-16 border-4 border-violet-500/20 border-t-violet-500 rounded-full animate-spin"></div>
+    </div>
+
+    <!-- Lyrics Mask (Covers hardsubs if requested) -->
+    <div id="lyricsMask" class="hidden absolute bottom-0 left-0 right-0 h-[18%] bg-black z-[5]"></div>
+
+    <!-- Overtime / Session Lock Overlay -->
+    <div id="sessionLockOverlay" class="hidden fixed inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-8 text-center backdrop-blur-md">
+        <!-- Glowing background orbs -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-rose-900/10 rounded-full blur-[120px]"></div>
+        </div>
+        
+        <div class="glass max-w-xl p-10 rounded-3xl border border-rose-500/20 shadow-2xl shadow-rose-950/20 z-10 flex flex-col items-center gap-6 animate-pulse">
+            <div id="lockIconContainer" class="w-24 h-24 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-500 text-5xl">
+                🔒
+            </div>
+            <div>
+                <h1 id="lockTitle" class="text-3xl font-black text-white tracking-tight uppercase">Sesi Belum Aktif</h1>
+                <p id="lockMessage" class="text-slate-300 mt-3 text-sm max-w-md mx-auto leading-relaxed">
+                    Silakan hubungi kasir untuk mengaktifkan sesi karaoke di ruangan ini.
+                </p>
+            </div>
+            <div class="text-xs text-rose-400/60 font-mono tracking-widest uppercase bg-rose-950/30 px-4 py-2 rounded-full border border-rose-900/30">
+                AA KARAOKE SYSTEM
+            </div>
+        </div>
+    </div>
+
+    <!-- Socket.IO & Logic -->
+    <script>
+        const isNextDevPort = window.location.port === '3000';
+        const socketUrlForScript = isNextDevPort 
+            ? `${window.location.protocol}//${window.location.hostname}:3001`
+            : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+        document.write(`<script src="${socketUrlForScript}/socket.io/socket.io.js"><\/script>`);
+    </script>
+    <script>
+        // Core states
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomId = urlParams.get('room') || '104';
+        
+        let socket = null;
+        let queue = [];
+        let currentSong = null;
+        let audioMode = 'stereo';
+        let pitch = 1.0;
+        let lyricsOff = false;
+        
+        // Session lock states
+        let sessionData = null;
+        let countdownInterval = null;
+        let isLocked = false;
+        
+        // Web Audio API Elements
+        let audioCtx = null;
+        let sourceNode = null;
+        let splitter = null;
+        let merger = null;
+        
+        // DOM bindings
+        const roomDisplay = document.getElementById('roomDisplay');
+        const connIndicator = document.getElementById('connIndicator');
+        const connStatus = document.getElementById('connStatus');
+        const clockEl = document.getElementById('clock');
+        const dateEl = document.getElementById('date');
+        const videoContainer = document.getElementById('videoContainer');
+        const idleState = document.getElementById('idleState');
+        const unmutePrompt = document.getElementById('unmutePrompt');
+        const playingBanner = document.getElementById('playingBanner');
+        const currentTitle = document.getElementById('currentTitle');
+        const currentArtist = document.getElementById('currentArtist');
+        const songThumbnail = document.getElementById('songThumbnail');
+        const queueOverview = document.getElementById('queueOverview');
+        const nextSongText = document.getElementById('nextSongText');
+        const errorAlert = document.getElementById('errorAlert');
+        const bufferingSpinner = document.getElementById('bufferingSpinner');
+        const lyricsMask = document.getElementById('lyricsMask');
+
+        roomDisplay.textContent = `Room ${roomId}`;
+
+        // ── 1. Live Digital Clock ───────────────────────────────────────────
+        function updateTime() {
+            const now = new Date();
+            clockEl.textContent = now.toTimeString().split(' ')[0];
+            
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            dateEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // ── 2. Socket.io Connection ─────────────────────────────────────────
+        function initSocket() {
+            const isNextDevPort = window.location.port === '3000';
+            const socketUrl = isNextDevPort 
+                ? `${window.location.protocol}//${window.location.hostname}:3001`
+                : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+            socket = io(socketUrl, {
+                transports: ['websocket', 'polling'],
+                reconnectionAttempts: Infinity,
+                reconnectionDelay: 3000
+            });
+
+            socket.on('connect', () => {
+                connIndicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+                connStatus.textContent = 'Online';
+                connStatus.className = 'uppercase text-emerald-400';
+                
+                socket.emit('join-room', roomId);
+                socket.emit('client-action', { event: 'request-queue', data: { roomId } });
+            });
+
+            socket.on('disconnect', () => {
+                connIndicator.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse';
+                connStatus.textContent = 'Offline';
+                connStatus.className = 'uppercase text-slate-400';
+            });
+
+            socket.on('queue-update', (data) => {
+                if (data.roomId !== roomId) return;
+                queue = data.queue || [];
+                updateCurrentSong(data.currentSong || null);
+                updateQueueDisplay();
+            });
+
+            socket.on('control-playback', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                const video = document.querySelector('#videoContainer video');
+                if (!video) return;
+                const action = typeof data === 'string' ? data : data.action;
+                switch (action) {
+                    case 'play':   video.play().catch(() => {}); break;
+                    case 'pause':  video.pause(); break;
+                    case 'next':   skipToNext(); break;
+                    case 'replay': video.currentTime = 0; video.play().catch(() => {}); break;
+                }
+            });
+
+            socket.on('control-volume', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                const video = document.querySelector('#videoContainer video');
+                if (!video) return;
+                const action = typeof data === 'string' ? data : data.action;
+                if (action === 'up')     video.volume = Math.min(1, video.volume + 0.1);
+                if (action === 'down')   video.volume = Math.max(0, video.volume - 0.1);
+                if (action === 'mute')   video.muted = true;
+                if (action === 'unmute') video.muted = false;
+            });
+
+            socket.on('control-audio', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                audioMode = data.mode;
+                applyAudioRouting(audioMode);
+            });
+
+            socket.on('control-pitch', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                const video = document.querySelector('#videoContainer video');
+                if (!video) return;
+                if (data.action === 'up') pitch = Math.min(2.0, pitch + 0.05);
+                if (data.action === 'down') pitch = Math.max(0.5, pitch - 0.05);
+                if (data.action === 'reset') pitch = 1.0;
+                video.playbackRate = pitch;
+            });
+
+            socket.on('control-sfx', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                const sfxAudio = new Audio(`/sfx/${data.sfxType}.mp3`);
+                sfxAudio.play().catch(() => console.log('SFX play prevented'));
+            });
+
+            socket.on('control-lyrics', (data) => {
+                if (data.roomId !== roomId) return;
+                if (isLocked) return;
+                lyricsOff = !data.enabled;
+                if (lyricsOff && currentSong) {
+                    lyricsMask.classList.remove('hidden');
+                } else {
+                    lyricsMask.classList.add('hidden');
+                }
+            });
+
+            // Real-time Session Sync
+            socket.on('session-start', () => checkSessionStatus());
+            socket.on('session-end', () => checkSessionStatus());
+            socket.on('session-updated', () => checkSessionStatus());
+            socket.on('room-update', () => checkSessionStatus());
+            socket.on('room_updated', () => checkSessionStatus());
+        }
+
+        // ── 3. Skip Playback Core ───────────────────────────────────────────
+        function skipToNext() {
+            if (!socket) return;
+            socket.emit('client-action', { event: 'playback-next', data: { roomId } });
+            hideError();
+            hideSpinner();
+        }
+
+        // ── 4. Dynamic Video Replacement (Autoplay and RAM Safe Fix) ─────────
+        function updateCurrentSong(song) {
+            if (JSON.stringify(currentSong) === JSON.stringify(song)) {
+                // If song hasn't changed, do not recreate video element to save resources
+                return;
+            }
+            currentSong = song;
+
+            // 1. Destroy old video element completely with strict resource releasing
+            const oldVideo = videoContainer.querySelector('video');
+            if (oldVideo) {
+                try {
+                    // Critical: Remove event listeners first to prevent background trigger on end/error during destruction
+                    oldVideo.onended = null;
+                    oldVideo.onerror = null;
+                    oldVideo.onwaiting = null;
+                    oldVideo.onplaying = null;
+                    oldVideo.oncanplay = null;
+                    
+                    // Stop playback and stream immediately
+                    oldVideo.pause();
+                    oldVideo.src = "";
+                    oldVideo.removeAttribute('src');
+                    oldVideo.load();
+                } catch (e) {
+                    console.warn('[Cleanup Old Video Error]', e);
+                }
+            }
+            videoContainer.innerHTML = '';
+            
+            // Clean up Web Audio reference on transition
+            if (audioCtx) {
+                try {
+                    audioCtx.close();
+                    audioCtx = null;
+                    sourceNode = null;
+                    splitter = null;
+                    merger = null;
+                } catch (e) {}
+            }
+
+            if (!song) {
+                idleState.classList.remove('hidden');
+                unmutePrompt.classList.add('hidden');
+                playingBanner.classList.add('hidden');
+                queueOverview.classList.add('hidden');
+                lyricsMask.classList.add('hidden');
+                if (bannerHideTimeout) clearTimeout(bannerHideTimeout);
+                return;
+            }
+
+            idleState.classList.add('hidden');
+            
+            // Set details
+            currentTitle.textContent = song.title;
+            currentArtist.textContent = song.artist;
+            if (song.thumbnail) {
+                songThumbnail.innerHTML = `<img src="${song.thumbnail}" class="w-full h-full object-cover">`;
+            } else {
+                songThumbnail.innerHTML = '<span class="text-[10px] text-violet-400 font-extrabold uppercase tracking-widest leading-none">LOCAL</span>';
+            }
+
+            if (lyricsOff) {
+                lyricsMask.classList.remove('hidden');
+            } else {
+                lyricsMask.classList.add('hidden');
+            }
+
+            showBannersTemporarily();
+
+            // 2. Create fresh video element
+            const video = document.createElement('video');
+            video.src = `${song.src}?roomId=${roomId}`;
+            video.autoplay = true;
+            video.playsInline = true;
+            video.preload = 'auto';
+            video.className = 'absolute top-0 left-0 w-full h-full object-contain z-1';
+            
+            // Error handling with retry logic
+            let retries = 0;
+            const MAX_RETRIES = 3;
+
+            video.onended = () => skipToNext();
+            
+            video.onerror = () => {
+                if (retries < MAX_RETRIES) {
+                    retries++;
+                    showError(`Memuat Ulang... (${retries}/${MAX_RETRIES})`);
+                    setTimeout(() => {
+                        video.load();
+                        tryPlayVideo(video);
+                    }, retries * 2000);
+                } else {
+                    showError('Gagal Memutar Lagu. Melewati...');
+                    setTimeout(skipToNext, 3000);
+                }
+            };
+
+            video.onwaiting = () => showSpinner();
+            video.onplaying = () => {
+                hideSpinner();
+                hideError();
+                
+                // If audio mode is Left/Right routing, let's setup audio router
+                if (audioMode !== 'stereo') {
+                    applyAudioRouting(audioMode);
+                }
+            };
+            
+            video.oncanplay = () => {
+                hideSpinner();
+                tryPlayVideo(video);
+            };
+
+            videoContainer.appendChild(video);
+            tryPlayVideo(video);
+        }
+
+        // ── 5. Unmute Playback Handlers ─────────────────────────────────────
+        function tryPlayVideo(video) {
+            video.playbackRate = pitch;
+            video.muted = false;
+            video.play()
+                .then(() => {
+                    unmutePrompt.classList.add('hidden');
+                })
+                .catch(() => {
+                    // Try muted fallback
+                    video.muted = true;
+                    video.play()
+                        .then(() => {
+                            unmutePrompt.classList.remove('hidden');
+                            // Coba otomatis unmute secara berkala berulang kali agar tidak perlu klik suara sama sekali
+                            const unmuteInterval = setInterval(() => {
+                                if (video && video.muted) {
+                                    video.muted = false;
+                                    if (!video.muted) {
+                                        unmutePrompt.classList.add('hidden');
+                                        clearInterval(unmuteInterval);
+                                    }
+                                } else {
+                                    clearInterval(unmuteInterval);
+                                }
+                            }, 1000);
+                        })
+                        .catch(() => {
+                            unmutePrompt.classList.remove('hidden');
+                        });
+                });
+        }
+
+        // Global screen click to unmute
+        document.body.addEventListener('click', () => {
+            const video = document.querySelector('#videoContainer video');
+            if (video) {
+                video.muted = false;
+                unmutePrompt.classList.add('hidden');
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+        });
+
+        // Tangkap juga penekanan tombol remote STB / keyboard apa saja untuk langsung bersuara
+        window.addEventListener('keydown', () => {
+            const video = document.querySelector('#videoContainer video');
+            if (video) {
+                video.muted = false;
+                unmutePrompt.classList.add('hidden');
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+        });
+
+        // ── 6. Audio Routing (Web Audio API) ────────────────────────────────
+        function applyAudioRouting(mode) {
+            const video = document.querySelector('#videoContainer video');
+            if (!video) return;
+
+            // Lazy-init AudioContext only when left/right is selected
+            if (mode !== 'stereo') {
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        audioCtx = new AudioContextClass();
+                        sourceNode = audioCtx.createMediaElementSource(video);
+                        splitter = audioCtx.createChannelSplitter(2);
+                        merger = audioCtx.createChannelMerger(2);
+                        sourceNode.connect(splitter);
+                    }
+                    
+                    splitter.disconnect();
+                    if (mode === 'left') {
+                        splitter.connect(merger, 0, 0); // L -> L
+                        splitter.connect(merger, 0, 1); // L -> R
+                    } else if (mode === 'right') {
+                        splitter.connect(merger, 1, 0); // R -> L
+                        splitter.connect(merger, 1, 1); // R -> R
+                    }
+                    
+                    merger.disconnect();
+                    merger.connect(audioCtx.destination);
+                    
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                } catch (e) {
+                    console.error('[Audio Routing Error]', e);
+                }
+            } else {
+                // If stereo is requested and we had AudioContext setup, we route stereo
+                if (audioCtx && splitter && merger) {
+                    try {
+                        splitter.disconnect();
+                        splitter.connect(merger, 0, 0); // L -> L
+                        splitter.connect(merger, 1, 1); // R -> R
+                        merger.disconnect();
+                        merger.connect(audioCtx.destination);
+                    } catch (e) {}
+                }
+            }
+        }
+
+        // ── 7. Queue Display Handler & Auto-Hide Banners ────────────────────
+        let bannerHideTimeout = null;
+
+        function showBannersTemporarily() {
+            if (!currentSong) return;
+
+            playingBanner.classList.remove('hidden');
+            if (queue.length > 0) {
+                queueOverview.classList.remove('hidden');
+                nextSongText.textContent = `${queue[0].title} — ${queue[0].artist}`;
+            } else {
+                queueOverview.classList.add('hidden');
+            }
+
+            // Trigger reflow to ensure CSS transitions apply correctly from hidden state
+            void playingBanner.offsetWidth;
+            void queueOverview.offsetWidth;
+
+            playingBanner.classList.remove('opacity-0', 'translate-y-4');
+            playingBanner.classList.add('opacity-100', 'translate-y-0');
+
+            if (queue.length > 0) {
+                queueOverview.classList.remove('opacity-0', 'translate-y-4');
+                queueOverview.classList.add('opacity-100', 'translate-y-0');
+            }
+
+            if (bannerHideTimeout) clearTimeout(bannerHideTimeout);
+
+            bannerHideTimeout = setTimeout(() => {
+                playingBanner.classList.remove('opacity-100', 'translate-y-0');
+                playingBanner.classList.add('opacity-0', 'translate-y-4');
+
+                queueOverview.classList.remove('opacity-100', 'translate-y-0');
+                queueOverview.classList.add('opacity-0', 'translate-y-4');
+            }, 7000);
+        }
+
+        function updateQueueDisplay() {
+            if (currentSong) {
+                showBannersTemporarily();
+            } else {
+                if (queue.length > 0) {
+                    queueOverview.classList.remove('hidden', 'opacity-0', 'translate-y-4');
+                    queueOverview.classList.add('opacity-100', 'translate-y-0');
+                    nextSongText.textContent = `${queue[0].title} — ${queue[0].artist}`;
+                } else {
+                    queueOverview.classList.add('hidden');
+                }
+            }
+        }
+
+        // ── 8. Spinner/Error Alert Helpers ──────────────────────────────────
+        function showError(msg) {
+            errorAlert.textContent = msg;
+            errorAlert.classList.remove('hidden');
+        }
+        function hideError() {
+            errorAlert.classList.add('hidden');
+        }
+        function showSpinner() {
+            bufferingSpinner.classList.remove('hidden');
+        }
+        function hideSpinner() {
+            bufferingSpinner.classList.add('hidden');
+        }
+
+        // ── 9. Session Verification & Locking ────────────────────────────────
+        async function checkSessionStatus() {
+            try {
+                const isNextDevPort = window.location.port === '3000';
+                const apiBase = isNextDevPort 
+                    ? `${window.location.protocol}//${window.location.hostname}:3001`
+                    : `${window.location.protocol}//${window.location.hostname}${window.location.port ? ':' + window.location.port : ''}`;
+                const res = await fetch(`${apiBase}/api/tv/room-session?roomId=${roomId}`);
+                if (!res.ok) throw new Error("Gagal mengambil data sesi");
+                
+                const data = await res.json();
+                
+                // Update room name display with actual Room Name from DB
+                if (data.room && data.room.name) {
+                    roomDisplay.textContent = data.room.name;
+                }
+                
+                sessionData = data.session;
+                
+                // If there's no active session (i.e. checked out / cleaning / available)
+                if (!sessionData) {
+                    lockPlayer("NOT_ACTIVE");
+                    return;
+                }
+                
+                // Calculate remaining time
+                const durationHours = sessionData.duration || 1;
+                const startMs = new Date(sessionData.startTime).getTime();
+                const totalSessionMs = durationHours * 60 * 60 * 1000;
+                const endMs = startMs + totalSessionMs;
+                const remainingMs = endMs - Date.now();
+                
+                if (remainingMs <= 0) {
+                    lockPlayer("OVERTIME");
+                } else {
+                    unlockPlayer();
+                    startLocalTimer(endMs);
+                }
+            } catch (err) {
+                console.error("[Session Check Error]", err);
+            }
+        }
+
+        function lockPlayer(type) {
+            isLocked = true;
+            const overlay = document.getElementById('sessionLockOverlay');
+            const lockIcon = document.getElementById('lockIconContainer');
+            const lockTitle = document.getElementById('lockTitle');
+            const lockMessage = document.getElementById('lockMessage');
+            
+            // Pause any running video immediately
+            const video = document.querySelector('#videoContainer video');
+            if (video) {
+                try { video.pause(); } catch (e) {}
+            }
+            
+            overlay.classList.remove('hidden');
+            
+            if (type === 'NOT_ACTIVE') {
+                lockIcon.textContent = '🔒';
+                lockIcon.className = 'w-24 h-24 bg-violet-500/10 rounded-full flex items-center justify-center text-violet-400 text-5xl';
+                lockTitle.textContent = 'Sesi Belum Aktif';
+                lockMessage.textContent = 'Silakan hubungi kasir untuk mengaktifkan sesi karaoke di ruangan ini.';
+            } else if (type === 'OVERTIME') {
+                lockIcon.textContent = '⌛';
+                lockIcon.className = 'w-24 h-24 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-400 text-5xl animate-bounce';
+                lockTitle.textContent = 'Waktu Sesi Selesai';
+                lockMessage.textContent = 'Waktu bernyanyi Anda telah habis. Silakan hubungi kasir untuk menambah waktu atau melakukan checkout.';
+            }
+        }
+
+        function unlockPlayer() {
+            isLocked = false;
+            document.getElementById('sessionLockOverlay').classList.add('hidden');
+        }
+
+        function startLocalTimer(endMs) {
+            if (countdownInterval) clearInterval(countdownInterval);
+            
+            function updateTimer() {
+                const remainingMs = endMs - Date.now();
+                if (remainingMs <= 0) {
+                    clearInterval(countdownInterval);
+                    lockPlayer("OVERTIME");
+                }
+            }
+            countdownInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        }
+
+        // Start Execution
+        initSocket();
+        checkSessionStatus();
+        setInterval(checkSessionStatus, 15000); // Polling verification every 15s
+    </script>
+</body>
+</html>

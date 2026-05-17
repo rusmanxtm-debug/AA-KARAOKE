@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Resolume Videotron Webpage Overlay</title>
+    <link rel="stylesheet" href="./css/videotron-overlay.css">
+    <!-- Menggunakan Socket.IO Client -->
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+    <!-- MODUL 1: REQUEST RUNNING TEXT -->
+    <div id="running-text-wrapper" class="running-text-wrapper">
+        <div class="running-text-content" id="running-text-content">
+            <!-- Teks berjalan dinamis disuntikkan di sini -->
+        </div>
+    </div>
+
+    <!-- MODUL 2: REQUEST VIDEOTRON TEXT -->
+    <div id="center-overlay-container" class="center-overlay-container">
+        <div id="videotron-text-card" class="videotron-text-card">
+            <div id="two-line-header" class="two-line-header"></div>
+            <div id="two-line-message" class="two-line-message"></div>
+        </div>
+    </div>
+
+    <!-- MODUL 3: VIDEOTRON IMAGE -->
+    <div id="image-overlay-wrapper" class="image-overlay-wrapper">
+        <img id="preview-image" class="preview-image" src="" alt="Sponsor Image">
+        <div class="image-caption-card">
+            <div id="image-header" class="two-line-header" style="font-size:2.5rem; margin-bottom:0.5rem;"></div>
+            <div id="image-message" class="two-line-message" style="font-size:3rem;"></div>
+        </div>
+    </div>
+
+    <!-- MODUL 4: VIDEOTRON VIDEO -->
+    <div id="video-overlay-wrapper" class="video-overlay-wrapper">
+        <video id="fullscreen-video" class="fullscreen-video" muted autoplay playsinline></video>
+    </div>
+
+    <script>
+        // Inisialisasi Socket.IO terhubung ke server lokal
+        const socket = io();
+
+        // Elemen-elemen DOM
+        const runningTextWrapper = document.getElementById('running-text-wrapper');
+        const runningTextContent = document.getElementById('running-text-content');
+
+        const videotronTextCard = document.getElementById('videotron-text-card');
+        const twoLineHeader = document.getElementById('two-line-header');
+        const twoLineMessage = document.getElementById('two-line-message');
+
+        const imageOverlayWrapper = document.getElementById('image-overlay-wrapper');
+        const previewImage = document.getElementById('preview-image');
+        const imageHeader = document.getElementById('image-header');
+        const imageMessage = document.getElementById('image-message');
+
+        const videoOverlayWrapper = document.getElementById('video-overlay-wrapper');
+        const fullscreenVideo = document.getElementById('fullscreen-video');
+
+        let displayTimeout = null;
+
+        function resetAllOverlays() {
+            if (displayTimeout) clearTimeout(displayTimeout);
+            runningTextWrapper.classList.remove('active');
+            videotronTextCard.classList.remove('active');
+            imageOverlayWrapper.classList.remove('active');
+            videoOverlayWrapper.classList.remove('active');
+            fullscreenVideo.pause();
+            fullscreenVideo.src = "";
+        }
+
+        // Menerima instruksi tayang dari server
+        socket.on('CMD_VIDEOTRON_BROADCAST', (data) => {
+            console.log('[Webpage Overlay] Menerima Perintah Tayang:', data);
+            resetAllOverlays();
+
+            const mediaType = (data.mediaType || data.type || 'VIDEOTRON_TEXT').toUpperCase();
+            const guestName = data.guestName || 'Tamu Spesial';
+            const tipVal = parseInt(data.tipAmount, 10) || 0;
+            const formattedTip = tipVal > 0 ? `Rp ${tipVal.toLocaleString('id-ID')}` : '';
+            const headerString = `DARI ${guestName} ${formattedTip}`.trim();
+            const messageString = data.message || '';
+
+            if (mediaType === 'RUNNING_TEXT') {
+                runningTextContent.innerHTML = `
+                    <span class="sender-badge">${headerString}</span>
+                    <span class="message-text">${messageString}</span>
+                `;
+                runningTextWrapper.classList.add('active');
+                
+                // Sembunyikan setelah 25 detik (durasi scroll marquee)
+                displayTimeout = setTimeout(() => {
+                    runningTextWrapper.classList.remove('active');
+                }, 25000);
+            } 
+            else if (mediaType === 'VIDEOTRON_TEXT') {
+                twoLineHeader.innerText = headerString;
+                twoLineMessage.innerText = messageString;
+                videotronTextCard.classList.add('active');
+
+                // Sembunyikan setelah 15 detik
+                displayTimeout = setTimeout(() => {
+                    videotronTextCard.classList.remove('active');
+                }, 15000);
+            }
+            else if (mediaType === 'IMAGE') {
+                imageHeader.innerText = headerString;
+                imageMessage.innerText = messageString;
+                
+                // Pramuat gambar untuk menjamin transisi mulus
+                const preloader = new Image();
+                preloader.src = data.mediaUrl || '';
+                preloader.onload = () => {
+                    previewImage.src = preloader.src;
+                    imageOverlayWrapper.classList.add('active');
+                    
+                    displayTimeout = setTimeout(() => {
+                        imageOverlayWrapper.classList.remove('active');
+                    }, 18000);
+                };
+                preloader.onerror = () => {
+                    // Jika gagal muat gambar, fallback ke tampilan teks
+                    twoLineHeader.innerText = headerString;
+                    twoLineMessage.innerText = messageString;
+                    videotronTextCard.classList.add('active');
+                    displayTimeout = setTimeout(() => { videotronTextCard.classList.remove('active'); }, 12000);
+                };
+            }
+            else if (mediaType === 'VIDEO') {
+                fullscreenVideo.src = data.mediaUrl || '';
+                videoOverlayWrapper.classList.add('active');
+                fullscreenVideo.play().catch(e => console.error("Autoplay dicegah peramban:", e));
+
+                fullscreenVideo.onended = () => {
+                    videoOverlayWrapper.classList.remove('active');
+                };
+                fullscreenVideo.onerror = () => {
+                    videoOverlayWrapper.classList.remove('active');
+                };
+            }
+        });
+
+        // Debug trigger jika dijalankan mandiri di console
+        window.simulateBroadcast = (type = 'VIDEOTRON_TEXT') => {
+            const mockEvents = {
+                RUNNING_TEXT: { mediaType: 'RUNNING_TEXT', guestName: 'SULTAN VIP-01', tipAmount: 100000, message: 'Selamat menikmati malam akhir pekan semuanya!' },
+                VIDEOTRON_TEXT: { mediaType: 'VIDEOTRON_TEXT', guestName: 'BOS BESAR', tipAmount: 500000, message: 'SELAMAT ULANG TAHUN KAK BUDI, MAKIN SUKSES SELALU!' },
+                IMAGE: { mediaType: 'IMAGE', guestName: 'SULTAN SCBD', tipAmount: 250000, message: 'Salam hangat dari kami untuk seluruh pengunjung.', mediaUrl: 'https://picsum.photos/1200/800' },
+                VIDEO: { mediaType: 'VIDEO', guestName: 'SULTAN PIK', tipAmount: 300000, mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
+            };
+            if (mockEvents[type]) socket._callbacks?.['$CMD_VIDEOTRON_BROADCAST']?.[0]?.(mockEvents[type]);
+        };
+    </script>
+</body>
+</html>

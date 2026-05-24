@@ -103,10 +103,10 @@ export async function createPurchaseOrder(data: {
                 await prisma.product.update({
                     where: { id: item.productId },
                     data: {
-                        stock: { increment: item.quantity },
-                        cost: item.price
+                        stock: { increment: item.quantity }
                     }
                 });
+                await recalculateAverageCost(item.productId);
 
                 if (warehouseId) {
                     await prisma.productStock.upsert({
@@ -169,10 +169,10 @@ export async function updatePOStatus(id: string, status: string, deliveryNote?: 
                     await prisma.product.update({
                         where: { id: item.productId },
                         data: {
-                            stock: { increment: item.quantity },
-                            cost: item.price
+                            stock: { increment: item.quantity }
                         }
                     });
+                    await recalculateAverageCost(item.productId);
 
                     if (targetWarehouseId) {
                         await prisma.productStock.upsert({
@@ -228,6 +228,10 @@ export async function deletePurchaseOrder(id: string) {
 
     if (!po) return;
 
+    const productIdsToRecalculate = po.items
+        .filter(item => item.productId !== null)
+        .map(item => item.productId as number);
+
     if (po.status === "DELIVERED") {
         const warehouseId = po.warehouseId;
         for (const item of po.items) {
@@ -262,6 +266,10 @@ export async function deletePurchaseOrder(id: string) {
     await prisma.purchasePayment.deleteMany({ where: { poId: id } });
     await prisma.purchaseOrder.delete({ where: { id } });
 
+    for (const pid of productIdsToRecalculate) {
+        await recalculateAverageCost(pid);
+    }
+
     revalidatePath("/admin/purchasing");
 }
 
@@ -278,6 +286,9 @@ export async function updatePurchaseOrder(id: string, data: {
     });
 
     if (!oldPo) throw new Error("PO not found");
+
+    const productIdsToRecalculate = new Set<number>();
+    oldPo.items.forEach(i => { if (i.productId) productIdsToRecalculate.add(i.productId); });
 
     const totalAmount = data.items.reduce((sum, item) => sum + (item.qty * item.price), 0);
     const isDelivered = oldPo.status === "DELIVERED";
@@ -333,11 +344,11 @@ export async function updatePurchaseOrder(id: string, data: {
 
         for (const item of updatedPo.items) {
             if (item.productId) {
+                productIdsToRecalculate.add(item.productId);
                 await prisma.product.update({
                     where: { id: item.productId },
                     data: {
-                        stock: { increment: item.quantity },
-                        cost: item.price
+                        stock: { increment: item.quantity }
                     }
                 });
 
@@ -362,6 +373,10 @@ export async function updatePurchaseOrder(id: string, data: {
             }
         }
         revalidatePath("/admin/inventory");
+    }
+
+    for (const pid of productIdsToRecalculate) {
+        await recalculateAverageCost(pid);
     }
 
     revalidatePath("/admin/purchasing");
@@ -502,10 +517,10 @@ export async function receivePurchaseOrder(data: {
                 await prisma.product.update({
                     where: { id: itemObj.productId },
                     data: {
-                        stock: { increment: actualQty },
-                        cost: itemObj.price
+                        stock: { increment: actualQty }
                     }
                 });
+                await recalculateAverageCost(itemObj.productId);
 
                 if (targetWarehouseId) {
                     await prisma.productStock.upsert({
@@ -583,10 +598,10 @@ export async function createInvoiceFromPO(data: {
                 await prisma.product.update({
                     where: { id: item.productId },
                     data: {
-                        stock: { increment: item.quantity },
-                        cost: item.price
+                        stock: { increment: item.quantity }
                     }
                 });
+                await recalculateAverageCost(item.productId);
 
                 if (targetWarehouseId) {
                     await prisma.productStock.upsert({
@@ -633,4 +648,57 @@ export async function createInvoiceFromPO(data: {
     revalidatePath("/admin/inventory");
     revalidatePath("/admin/purchasing");
     return { success: true };
+}
+
+// --- Helper Rekalkulasi Moving Average Cost ---
+export async function recalculateAverageCost(productId: number) {
+    const poItems = await prisma.purchaseOrderItem.findMany({
+        where: {
+            productId,
+            po: {
+                status: { in: ["RECEIVED", "PARTIAL_RECEIVED", "DELIVERED"] }
+            }
+        },
+        include: {
+            po: {
+                select: {
+                    receivedAt: true,
+                    date: true
+                }
+            }
+        }
+    });
+
+    if (poItems.length === 0) return 0;
+
+    // Urutkan secara kronologis berdasarkan tanggal penerimaan barang
+    poItems.sort((a, b) => {
+        const dateA = a.po.receivedAt || a.po.date;
+        const dateB = b.po.receivedAt || b.po.date;
+        return new Date(dateA).getTime() - new Date(dateB).getTime();
+    });
+
+    let currentStock = 0;
+    let averageCost = 0;
+
+    for (const item of poItems) {
+        const qtyIn = item.quantity;
+        const priceIn = item.price;
+        if (qtyIn <= 0) continue;
+
+        if (currentStock <= 0) {
+            averageCost = priceIn;
+            currentStock = qtyIn;
+        } else {
+            averageCost = Math.round(((currentStock * averageCost) + (qtyIn * priceIn)) / (currentStock + qtyIn));
+            currentStock += qtyIn;
+        }
+    }
+
+    await prisma.product.update({
+        where: { id: productId },
+        data: { cost: averageCost }
+    });
+
+    return averageCost;
 }

@@ -210,6 +210,9 @@ function serveStaticFile(filePath, res) {
 }
 
 function readJsonBody(req) {
+    if (req.bodyPromise) {
+        return req.bodyPromise;
+    }
     return new Promise((resolve) => {
         let body = '';
         req.on('data', chunk => { body += chunk.toString(); });
@@ -223,7 +226,44 @@ function readJsonBody(req) {
     });
 }
 
-const httpServer = http.createServer(async (req, res) => {
+const httpServer = http.createServer((req, res) => {
+    // Enable CORS preflight
+    if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            'Access-Control-Max-Age': '86400'
+        });
+        res.end();
+        return;
+    }
+
+    // Immediately start buffering request body synchronously for POST/PUT requests
+    if (req.method === 'POST' || req.method === 'PUT') {
+        let bodyResolve;
+        req.bodyPromise = new Promise((resolve) => { bodyResolve = resolve; });
+        let bodyData = '';
+        req.on('data', chunk => { bodyData += chunk.toString(); });
+        req.on('end', () => {
+            try {
+                bodyResolve(JSON.parse(bodyData));
+            } catch (e) {
+                bodyResolve({});
+            }
+        });
+    }
+
+    handleRequestAsync(req, res).catch(err => {
+        console.error("Unhandled async request error:", err);
+        if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+            res.end(JSON.stringify({ error: 'Internal Server Error' }));
+        }
+    });
+});
+
+async function handleRequestAsync(req, res) {
     // Enable CORS preflight
     if (req.method === 'OPTIONS') {
         res.writeHead(204, {
@@ -253,7 +293,6 @@ const httpServer = http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/api/tv/rooms') {
         try {
             const rooms = await prisma.room.findMany({
-                where: { type: { not: 'TABLE' } },
                 orderBy: { id: "asc" }
             });
             res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
@@ -540,18 +579,12 @@ const httpServer = http.createServer(async (req, res) => {
                 fileUrl: song.fileUrl
             };
 
-            if (!roomQueues[roomId]) roomQueues[roomId] = [];
-            
-            if (!roomCurrentSong[roomId] && roomQueues[roomId].length === 0) {
-                roomCurrentSong[roomId] = enrichedSong;
-            } else {
-                roomQueues[roomId].push(enrichedSong);
-            }
+            queueManager.enqueueSong(roomId, enrichedSong);
 
             io.emit('queue-update', { 
                 roomId, 
-                queue: roomQueues[roomId], 
-                currentSong: roomCurrentSong[roomId] 
+                queue: queueManager.getQueue(roomId), 
+                currentSong: queueManager.getCurrentSong(roomId) 
             });
 
             res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
@@ -675,8 +708,10 @@ const httpServer = http.createServer(async (req, res) => {
             if (!finalPath) {
                 console.warn(`[Socket Server] Standalone Stream: Song ${songId} has no fileUrl, using fallback video`);
                 finalPath = path.join(__dirname, 'test_download.mp4');
-            } else if (!finalPath.includes(':\\') && !finalPath.includes(':/') && !finalPath.startsWith('/')) {
-                finalPath = path.join(__dirname, 'public', finalPath);
+            } else if (!finalPath.includes(':\\') && !finalPath.includes(':/')) {
+                // Remove leading slash if present to avoid absolute path resolution at root drive in Windows
+                const relativePath = finalPath.startsWith('/') ? finalPath.substring(1) : finalPath;
+                finalPath = path.join(__dirname, 'public', relativePath);
             }
 
             console.log(`[Socket Server] Standalone Stream resolved: ${finalPath}`);
@@ -834,7 +869,6 @@ const httpServer = http.createServer(async (req, res) => {
 
         try {
             const rooms = await prisma.room.findMany({
-                where: { type: { not: 'TABLE' } },
                 orderBy: { id: "asc" }
             });
             res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
@@ -895,7 +929,7 @@ const httpServer = http.createServer(async (req, res) => {
         res.writeHead(404);
         res.end();
     }
-});
+}
 
 // Helper: Wait for WA to be ready (max 30s)
 const waitForReady = async () => {
@@ -1078,20 +1112,42 @@ io.on('connection', (socket) => {
         }
     }
 
-    // ── FITUR TIPPING VIDEOTRON DENGAN PERSETUJUAN OPERATOR ────────────────────
-    socket.on('SUBMIT_VIDEOTRON_REQUEST', (data) => {
-        const requestId = `REQ_${Date.now()}_${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
-        const requestPayload = {
-            ...data,
-            id: requestId,
-            status: 'PENDING_APPROVAL',
-            createdAt: new Date().toISOString()
-        };
-        globalTippingRequests.set(requestId, requestPayload);
-        console.log(`[Socket Server] Tipping Request Submitted: ${requestId} by ${data.guestName}`);
+    socket.on('SUBMIT_VIDEOTRON_REQUEST', async (data) => {
+        const { roomId, roomToken } = data;
         
-        io.emit('NEW_TIPPING_QUEUE', requestPayload);
-        socket.emit('VIDEOTRON_REQUEST_QUEUED', { id: requestId, status: 'PENDING_APPROVAL' });
+        try {
+            const room = await prisma.room.findUnique({
+                where: { id: roomId },
+                select: { token: true }
+            });
+            
+            if (!room) {
+                socket.emit('VIDEOTRON_REQUEST_ERROR', { error: 'Akses Ditolak: Ruangan tidak ditemukan.' });
+                return;
+            }
+            
+            if (room.token && room.token !== roomToken) {
+                console.warn(`[Socket Server] Blocked unauthorized request for Room: ${roomId} with invalid token: ${roomToken}`);
+                socket.emit('VIDEOTRON_REQUEST_ERROR', { error: 'Akses Ditolak: Kode QR sudah kedaluwarsa atau tidak valid. Silakan scan ulang Kode QR terbaru di meja Anda.' });
+                return;
+            }
+            
+            const requestId = `REQ_${Date.now()}_${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+            const requestPayload = {
+                ...data,
+                id: requestId,
+                status: 'PENDING_APPROVAL',
+                createdAt: new Date().toISOString()
+            };
+            globalTippingRequests.set(requestId, requestPayload);
+            console.log(`[Socket Server] Tipping Request Submitted: ${requestId} by ${data.guestName}`);
+            
+            io.emit('NEW_TIPPING_QUEUE', requestPayload);
+            socket.emit('VIDEOTRON_REQUEST_QUEUED', { id: requestId, status: 'PENDING_APPROVAL' });
+        } catch (err) {
+            console.error('[Socket Server] Error validating tipping request:', err);
+            socket.emit('VIDEOTRON_REQUEST_ERROR', { error: 'Gagal memproses autentikasi ruangan: ' + err.message });
+        }
     });
 
     socket.on('APPROVE_VIDEOTRON_REQUEST', async (payload) => {

@@ -17,8 +17,6 @@ import { useQrisPolling } from "@/app/(dashboard)/kasir/hooks/useQrisPolling";
 import RoomGrid from "@/app/(dashboard)/kasir/components/RoomGrid";
 import BillPanel from "@/app/(dashboard)/kasir/components/BillPanel";
 import PrinterSettingsModal from "@/app/(dashboard)/kasir/components/PrinterSettingsModal";
-import PemanduAssignContent from "@/components/pemandu/PemanduAssignContent";
-
 // ── Modals ──
 import {
     StartSessionModal,
@@ -28,6 +26,8 @@ import {
     TransferModal,
     ReceiptModal,
     PiutangModal,
+    OrderModal,
+    PemanduAssignModal,
 } from "@/app/(dashboard)/kasir/modals";
 
 // ── Types ──
@@ -59,10 +59,24 @@ export default function CashierClient(props: CashierStateProps & {
 
     // ── 3. Initial URL Param Handlers ──
     useEffect(() => {
-        if (searchParams.get("settings") === "true") state.setIsPrinterSettingsOpen(true);
-        if (searchParams.get("piutang") === "true") state.setIsPiutangListOpen(true);
+        let hasParamsToClean = false;
+        if (searchParams.get("settings") === "true") {
+            state.setIsPrinterSettingsOpen(true);
+            hasParamsToClean = true;
+        }
+        if (searchParams.get("piutang") === "true") {
+            state.setIsPiutangListOpen(true);
+            hasParamsToClean = true;
+        }
         const floorIdParam = searchParams.get("floorId");
         if (floorIdParam) state.setActiveFloorId(parseInt(floorIdParam));
+
+        if (hasParamsToClean) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("settings");
+            url.searchParams.delete("piutang");
+            window.history.replaceState({}, "", url.pathname + url.search);
+        }
     }, [searchParams, state]);
 
     // ── 4. Derived Data ──
@@ -183,7 +197,6 @@ export default function CashierClient(props: CashierStateProps & {
                         taxRate={taxRate}
                         serviceRate={serviceRate}
                         onCheckIn={() => state.setIsAddRoomOpen(true)}
-                        onApplyPackage={() => { if (activeSession) state.setIsApplyPackageListOpen(true); }}
                         onOrder={() => state.setIsOrderOpen(true)}
                         onExtend={() => state.setIsExtendOpen(true)}
                         onTransferRoom={() => state.setIsTransferModalOpen(true)}
@@ -305,6 +318,28 @@ export default function CashierClient(props: CashierStateProps & {
                     handleQrisTrigger(orderId, amount, directData);
                 }}
                 onReceiptReady={(data) => state.setReceiptData(data)}
+            />
+
+            <OrderModal
+                isOpen={state.isOrderOpen}
+                onClose={() => state.setIsOrderOpen(false)}
+                activeRoom={activeRoom}
+                activeSession={activeSession}
+                products={initialProducts}
+                promos={state.promos}
+                onSuccess={(msg) => state.showAlert("success", "Room Order", msg)}
+                onError={(msg) => state.showAlert("error", "Gagal Order", msg)}
+            />
+
+            <PemanduAssignModal
+                isOpen={state.isPemanduAssignOpen}
+                onClose={() => state.setIsPemanduAssignOpen(false)}
+                activeRoom={activeRoom}
+                activeSession={activeSession}
+                pemandu={state.pemandu}
+                categories={state.categories}
+                onSuccess={(msg) => state.showAlert("success", "Pemandu Lagu", msg)}
+                onError={(msg) => state.showAlert("error", "Gagal PL", msg)}
             />
 
             <ReceiptModal

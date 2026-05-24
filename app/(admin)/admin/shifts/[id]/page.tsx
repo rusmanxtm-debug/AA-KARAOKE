@@ -126,6 +126,7 @@ export default function ShiftDetailPage() {
     if (loading) return <div className="p-12 text-center text-gray-500">Loading shift details...</div>;
     if (!shift) return <div className="p-12 text-center text-red-500">Shift not found</div>;
 
+    const cashSales = breakdown["CASH"] || 0;
     const variance = shift.endCash - shift.expectedCash;
     const hasVariance = variance !== 0 && shift.status === 'CLOSED';
 
@@ -175,8 +176,8 @@ export default function ShiftDetailPage() {
                                 <span className="font-mono text-white">Rp {shift.startCash.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-gray-400">Total Sales (System)</span>
-                                <span className="font-mono text-green-400">+ Rp {shift.totalSales.toLocaleString()}</span>
+                                <span className="text-gray-400">Penjualan Tunai (Cash Sales)</span>
+                                <span className="font-mono text-green-400">+ Rp {cashSales.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-gray-400">Cash In (Manual)</span>

@@ -14,21 +14,23 @@ export default function PemanduGroup({ branchId }: Props) {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
 
-    // State: Filter seragam Bulan dan Tahun untuk semua laporan PL
-    const [monthYear, setMonthYear] = useState(() => {
+    // State: Filter seragam Rentang Tanggal untuk semua laporan PL
+    const [dateFrom, setDateFrom] = useState(() => {
         const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        // Default ke tanggal 1 bulan berjalan
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
     });
-
-    // Hitung tanggal mulai dan akhir dari bulan yang dipilih
-    const effectiveStart = `${monthYear}-01`;
-    const effectiveEnd = new Date(Number(monthYear.split('-')[0]), Number(monthYear.split('-')[1]), 0).toISOString().split('T')[0];
+    const [dateTo, setDateTo] = useState(() => {
+        const d = new Date();
+        // Default ke hari ini
+        return d.toISOString().split('T')[0];
+    });
 
     useEffect(() => {
         async function load() {
             setLoading(true);
             try {
-                const res = await getPemanduCommissionReport(effectiveStart, effectiveEnd, branchId || undefined);
+                const res = await getPemanduCommissionReport(dateFrom, dateTo, branchId || undefined);
                 setData(res);
             } catch (err) {
                 console.error("Failed to load pemandu report", err);
@@ -37,7 +39,7 @@ export default function PemanduGroup({ branchId }: Props) {
             }
         }
         load();
-    }, [effectiveStart, effectiveEnd, branchId]);
+    }, [dateFrom, dateTo, branchId]);
 
     const handlePrint = () => {
         window.print();
@@ -63,26 +65,26 @@ export default function PemanduGroup({ branchId }: Props) {
         let csvContent = "\uFEFF"; // BOM UTF-8
 
         if (subTab === 'ringkas') {
-            csvContent += `Agregasi Komisi Pemandu Lagu (${monthYear})\n\n`;
+            csvContent += `Agregasi Komisi Pemandu Lagu (${dateFrom} s/d ${dateTo})\n\n`;
             csvContent += "Nama Asli,Alias,Total Sesi,Hak Komisi Kotor (IDR),Telah Dicairkan (IDR),Sisa Tertunda (IDR)\n";
             filteredSummary.forEach((pl: any) => {
                 csvContent += `"${pl.name?.replace(/"/g, '""')}","${(pl.alias || '').replace(/"/g, '""')}","${pl.totalSessions}","${pl.totalCommission}","${pl.redeemedCommission}","${pl.pendingCommission}"\n`;
             });
         } else if (subTab === 'rincian') {
-            csvContent += `Rincian Penugasan PL (${monthYear})\n\n`;
+            csvContent += `Rincian Penugasan PL (${dateFrom} s/d ${dateTo})\n\n`;
             csvContent += "Waktu Ditugaskan,Nama PL,Sesi Tamu,Kamar,Nilai Komisi (IDR),Status Kupon\n";
             filteredDetailed.forEach((a: any) => {
                 csvContent += `"${new Date(a.assignedAt).toLocaleString('id-ID')}","${(a.pemandu?.namaAsli || '').replace(/"/g, '""')}","${(a.session?.guestName || 'Guest').replace(/"/g, '""')}","${a.session?.room?.name || ''}","${a.commission}","${a.couponRedeemed ? 'REDEEMED' : 'PENDING'}"\n`;
             });
         } else if (subTab === 'dibayar') {
-            csvContent += `Bonus Komisi Terbayar (${monthYear})\n\n`;
+            csvContent += `Bonus Komisi Terbayar (${dateFrom} s/d ${dateTo})\n\n`;
             csvContent += "Waktu Cair,Nama PL,Referensi Sesi Kamar,Nominal Cair (IDR)\n";
             filteredRedeemed.forEach((a: any) => {
                 const timeStr = a.redeemedAt ? new Date(a.redeemedAt).toLocaleString('id-ID') : new Date(a.assignedAt).toLocaleString('id-ID');
                 csvContent += `"${timeStr}","${(a.pemandu?.namaAsli || '').replace(/"/g, '""')}","Sesi: ${(a.session?.guestName || 'Guest').replace(/"/g, '""')} (${a.session?.room?.name || ''})","${a.commission}"\n`;
             });
         } else if (subTab === 'belum') {
-            csvContent += `Tunggakan Bonus PL Belum Cair (${monthYear})\n\n`;
+            csvContent += `Tunggakan Bonus PL Belum Cair (${dateFrom} s/d ${dateTo})\n\n`;
             csvContent += "Waktu Tugas,Nama PL,Asal Sesi Tamu,Nominal Terutang (IDR)\n";
             filteredPending.forEach((a: any) => {
                 csvContent += `"${new Date(a.assignedAt).toLocaleString('id-ID')}","${(a.pemandu?.namaAsli || '').replace(/"/g, '""')}","${(a.session?.guestName || 'Guest').replace(/"/g, '""')} (${a.session?.room?.name || ''})","${a.commission}"\n`;
@@ -93,7 +95,7 @@ export default function PemanduGroup({ branchId }: Props) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Laporan_PL_${subTab}_${monthYear}.csv`;
+        a.download = `Laporan_PL_${subTab}_${dateFrom}_to_${dateTo}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     };
@@ -129,14 +131,23 @@ export default function PemanduGroup({ branchId }: Props) {
                     </button>
                 </div>
 
-                {/* Filter Input Seragam: Bulan Tahun */}
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Filter Input Seragam: Rentang Tanggal */}
+                <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-xl border border-white/10">
-                        <span className="text-[10px] text-gray-400 font-bold">Bulan Tahun:</span>
+                        <span className="text-[10px] text-gray-400 font-bold">Dari:</span>
                         <input
-                            type="month"
-                            value={monthYear}
-                            onChange={(e) => setMonthYear(e.target.value || monthYear)}
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) => setDateFrom(e.target.value || dateFrom)}
+                            className="bg-transparent text-white text-xs font-mono font-bold focus:outline-none cursor-pointer"
+                        />
+                    </div>
+                    <div className="flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-xl border border-white/10">
+                        <span className="text-[10px] text-gray-400 font-bold">Sampai:</span>
+                        <input
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) => setDateTo(e.target.value || dateTo)}
                             className="bg-transparent text-white text-xs font-mono font-bold focus:outline-none cursor-pointer"
                         />
                     </div>
@@ -173,7 +184,7 @@ export default function PemanduGroup({ branchId }: Props) {
             {/* Print Header Visible Only on Print */}
             <div className="hidden print:block text-center pb-4 border-b border-gray-800">
                 <h2 className="text-xl font-bold uppercase">Laporan Hak Komisi & Bonus PL</h2>
-                <p className="text-xs text-gray-400 mt-0.5">Periode Bulan: {monthYear}</p>
+                <p className="text-xs text-gray-400 mt-0.5">Periode: {new Date(dateFrom).toLocaleDateString('id-ID')} s/d {new Date(dateTo).toLocaleDateString('id-ID')}</p>
                 <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Kategori: {subTab.toUpperCase()}</p>
             </div>
 

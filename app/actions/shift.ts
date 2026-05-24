@@ -76,7 +76,13 @@ export async function getActiveShift() {
         include: { room: true, orders: true }
     });
 
-    return { ...shift, orders, sessions, rates, storeProfile };
+    // 5. Fetch CASH payments for this shift
+    const paymentTransactions = await prisma.paymentTransaction.findMany({
+        where: { shiftId: shift.id, method: "CASH" }
+    });
+    const cashSales = paymentTransactions.reduce((sum, pt) => sum + pt.amount, 0);
+
+    return { ...shift, orders, sessions, rates, storeProfile, cashSales };
 }
 
 export async function isShiftOpen() {
@@ -199,8 +205,12 @@ export async function endShift(id: string, actualEndCash: number, notes?: string
     const shift = await prisma.shift.findUnique({ where: { id } });
     if (!shift) throw new Error("Shift not found");
 
-    // Calculate expected cash: Start Cash + Sales + Cash In - Cash Out
-    const expectedCash = shift.startCash + shift.totalSales + shift.cashIn - shift.cashOut;
+    // Calculate expected cash: Start Cash + Cash Sales + Cash In - Cash Out
+    const cashTransactions = await prisma.paymentTransaction.findMany({
+        where: { shiftId: id, method: "CASH" }
+    });
+    const cashSales = cashTransactions.reduce((sum, pt) => sum + pt.amount, 0);
+    const expectedCash = shift.startCash + cashSales + shift.cashIn - shift.cashOut;
 
     await prisma.shift.update({
         where: { id },

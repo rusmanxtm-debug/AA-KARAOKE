@@ -347,9 +347,16 @@ export default function RoomGrid({
                                             ${isEditMode ? 'cursor-move ring-2 ring-yellow-500 border-yellow-500 border-dashed' : 'cursor-pointer hover:scale-105'}`}
                                     >
                                         {room.callingStaff && (
-                                            <div className="absolute -top-2 -right-2 bg-red-600 text-white p-1 rounded-full animate-bounce shadow-md z-20">
-                                                <Bell size={12} fill="currentColor" />
-                                            </div>
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    startTransition(() => toggleCallStaff(room.id, false));
+                                                }}
+                                                className="absolute -top-3 -right-3 bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-full animate-bounce shadow-md z-20 cursor-pointer transition-colors"
+                                                title="Dismiss Call"
+                                            >
+                                                <Bell size={14} fill="currentColor" />
+                                            </button>
                                         )}
                                         
                                         <span className="font-bold text-xs truncate max-w-full px-1">{room.name}</span>

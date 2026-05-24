@@ -51,7 +51,9 @@ export async function createRoom(data: any) {
             capacity: Number(data.capacity),
             pricePerHour: Number(data.pricePerHour),
             status: "AVAILABLE",
-            floorId: data.floorId ? Number(data.floorId) : null
+            floorId: data.floorId ? Number(data.floorId) : null,
+            relayChannel: data.relayChannel ? Number(data.relayChannel) : null,
+            relayAddress: data.relayAddress || null
         }
     });
 
@@ -69,7 +71,9 @@ export async function updateRoom(id: string, data: any) {
             type: data.type,
             capacity: Number(data.capacity),
             pricePerHour: Number(data.pricePerHour),
-            floorId: data.floorId ? Number(data.floorId) : null
+            floorId: data.floorId ? Number(data.floorId) : null,
+            relayChannel: data.relayChannel ? Number(data.relayChannel) : null,
+            relayAddress: data.relayAddress || null
         }
     });
 
@@ -235,26 +239,30 @@ export async function getRoomTypes() {
     });
 }
 
-export async function createRoomType(data: { name: string; color: string; isTimeBased?: boolean; relatedProductId?: number }) {
+export async function createRoomType(data: { name: string; color: string; isTimeBased?: boolean; relatedProductId?: number; useRelay?: boolean; relayType?: string }) {
     await prisma.roomType.create({
         data: {
             name: data.name.toUpperCase(),
             color: data.color,
             isTimeBased: data.isTimeBased,
-            relatedProductId: data.relatedProductId
+            relatedProductId: data.relatedProductId,
+            useRelay: !!data.useRelay,
+            relayType: data.useRelay ? data.relayType : null
         }
     });
     revalidatePath("/admin/rooms");
 }
 
-export async function updateRoomType(id: number, data: { name: string; color: string; isTimeBased?: boolean; relatedProductId?: number }) {
+export async function updateRoomType(id: number, data: { name: string; color: string; isTimeBased?: boolean; relatedProductId?: number; useRelay?: boolean; relayType?: string }) {
     await prisma.roomType.update({
         where: { id },
         data: {
             name: data.name.toUpperCase(),
             color: data.color,
             isTimeBased: data.isTimeBased,
-            relatedProductId: data.relatedProductId
+            relatedProductId: data.relatedProductId,
+            useRelay: !!data.useRelay,
+            relayType: data.useRelay ? data.relayType : null
         }
     });
     revalidatePath("/admin/rooms");

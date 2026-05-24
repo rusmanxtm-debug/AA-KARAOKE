@@ -103,7 +103,9 @@ export function DirectOrderModal(props: Props) {
     const handleSubmit = async () => {
         if (orderItems.length === 0) return;
 
-        const items = orderItems.filter((i) => i.productId !== undefined).map((i) => ({ productId: i.productId as number, qty: i.qty }));
+        const regularItems = orderItems.filter((i) => !i.isPackage && i.productId !== undefined).map((i) => ({ productId: i.productId as number, qty: i.qty }));
+        const packageItems = orderItems.filter((i) => i.isPackage && i.promoId !== undefined).map((i) => ({ promoId: i.promoId as number, qty: i.qty, selections: i.selections }));
+
         const qrisFee = paymentMethod === "QRIS" ? calculateQrisFee(totals.grandTotal) : 0;
         const finalTotal = totals.grandTotal + qrisFee;
 
@@ -122,7 +124,8 @@ export function DirectOrderModal(props: Props) {
                 const method = isPiutang ? "CASH" : (paymentMethod as PaymentMethod);
                 
                 const result = await createDirectOrder(
-                    items,
+                    regularItems,
+                    packageItems,
                     method,
                     paymentRef,
                     totals.discount,

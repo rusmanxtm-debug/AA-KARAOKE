@@ -53,33 +53,81 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
     const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
     const splitterRef = useRef<ChannelSplitterNode | null>(null);
     const mergerRef = useRef<ChannelMergerNode | null>(null);
+    const gainLLRef = useRef<GainNode | null>(null);
+    const gainLRRef = useRef<GainNode | null>(null);
+    const gainRLRef = useRef<GainNode | null>(null);
+    const gainRRRef = useRef<GainNode | null>(null);
 
     // Keep ref in sync with state
     useEffect(() => { currentSongRef.current = currentSong; }, [currentSong]);
     
-    // Apply routing (called on init and on mode change)
-    const applyAudioRouting = useCallback((mode: string) => {
-        if (!splitterRef.current || !mergerRef.current || !audioCtxRef.current) return;
-        const splitter = splitterRef.current;
-        const merger = mergerRef.current;
-        
-        try {
-            splitter.disconnect();
-            if (mode === 'stereo') {
-                splitter.connect(merger, 0, 0); // L -> L
-                splitter.connect(merger, 1, 1); // R -> R
-            } else if (mode === 'left') {
-                splitter.connect(merger, 0, 0); // L -> L
-                splitter.connect(merger, 0, 1); // L -> R
-            } else if (mode === 'right') {
-                splitter.connect(merger, 1, 0); // R -> L
-                splitter.connect(merger, 1, 1); // R -> R
+    // Clean up AudioContext strictly on component unmount to prevent driver lockups
+    useEffect(() => {
+        return () => {
+            if (audioCtxRef.current) {
+                try {
+                    console.log('[AudioCtx] Cleaning up AudioContext on component unmount');
+                    audioCtxRef.current.close();
+                } catch (e) {}
             }
-            merger.disconnect();
-            merger.connect(audioCtxRef.current.destination);
-        } catch (e) {
-            console.error('Audio routing error', e);
+        };
+    }, []);
+
+    // Reset pitch and audioMode on every song change to prevent settings from carrying over
+    useEffect(() => {
+        if (currentSong) {
+            setPitch(1.0);
+            setAudioMode('stereo');
         }
+    }, [currentSong]);
+    
+    // Apply routing using gain nodes and smooth ramping (20ms) to ensure clickless transitions
+    const applyAudioRouting = useCallback((mode: string, immediate = false) => {
+        if (!audioCtxRef.current || 
+            !gainLLRef.current || !gainLRRef.current || 
+            !gainRLRef.current || !gainRRRef.current) return;
+            
+        const ctx = audioCtxRef.current;
+        const now = ctx.currentTime;
+        const rampTime = immediate ? 0 : 0.02; // 20ms transition ramp
+
+        let targetLL = 0;
+        let targetLR = 0;
+        let targetRL = 0;
+        let targetRR = 0;
+
+        if (mode === 'stereo') {
+            targetLL = 1;
+            targetRR = 1;
+        } else if (mode === 'left') {
+            targetLL = 1;
+            targetLR = 1;
+        } else if (mode === 'right') {
+            targetRL = 1;
+            targetRR = 1;
+        }
+
+        const setGain = (gainNodeRef: React.MutableRefObject<GainNode | null>, value: number) => {
+            const gainNode = gainNodeRef.current;
+            if (!gainNode) return;
+            try {
+                gainNode.gain.cancelScheduledValues(now);
+                if (immediate) {
+                    gainNode.gain.setValueAtTime(value, now);
+                } else {
+                    gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+                    gainNode.gain.linearRampToValueAtTime(value, now + rampTime);
+                }
+            } catch (e) {
+                console.error('[AudioCtx] Failed to set gain value', e);
+                gainNode.gain.value = value;
+            }
+        };
+
+        setGain(gainLLRef, targetLL);
+        setGain(gainLRRef, targetLR);
+        setGain(gainRLRef, targetRL);
+        setGain(gainRRRef, targetRR);
     }, []);
 
     const initAudioContext = useCallback(() => {
@@ -87,30 +135,74 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
         if (!video) return;
         
         try {
-            // If AudioContext was previously closed/broken, clean up so we can recreate
+            // Recreate context only if it was closed
             if (audioCtxRef.current && audioCtxRef.current.state === 'closed') {
                 console.log('[AudioCtx] Previous context was closed, resetting');
                 audioCtxRef.current = null;
                 sourceNodeRef.current = null;
                 splitterRef.current = null;
                 mergerRef.current = null;
+                gainLLRef.current = null;
+                gainLRRef.current = null;
+                gainRLRef.current = null;
+                gainRRRef.current = null;
             }
             
             if (!audioCtxRef.current) {
-                console.log('[AudioCtx] Creating new AudioContext for channel routing');
+                console.log('[AudioCtx] Initializing static AudioContext and routing nodes');
                 const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-                const ctx = new AudioContextClass();
+                const ctx = new AudioContextClass({ latencyHint: 'playback' });
                 audioCtxRef.current = ctx;
                 
-                sourceNodeRef.current = ctx.createMediaElementSource(video);
                 splitterRef.current = ctx.createChannelSplitter(2);
                 mergerRef.current = ctx.createChannelMerger(2);
                 
-                sourceNodeRef.current.connect(splitterRef.current);
+                // Create static gain nodes for fully pop-free, software routing grid
+                gainLLRef.current = ctx.createGain();
+                gainLRRef.current = ctx.createGain();
+                gainRLRef.current = ctx.createGain();
+                gainRRRef.current = ctx.createGain();
                 
-                // Establish initial connection immediately
-                applyAudioRouting(audioMode);
+                // Connect Splitter L (0) to GainLL and GainLR
+                if (splitterRef.current && mergerRef.current && 
+                    gainLLRef.current && gainLRRef.current && 
+                    gainRLRef.current && gainRRRef.current) {
+                    
+                    splitterRef.current.connect(gainLLRef.current, 0, 0);
+                    splitterRef.current.connect(gainLRRef.current, 0, 0);
+                    
+                    // Connect Splitter R (1) to GainRL and GainRR
+                    splitterRef.current.connect(gainRLRef.current, 1, 0);
+                    splitterRef.current.connect(gainRRRef.current, 1, 0);
+                    
+                    // Connect Gain nodes to Merger inputs
+                    gainLLRef.current.connect(mergerRef.current, 0, 0); // LL -> Merger L
+                    gainRLRef.current.connect(mergerRef.current, 0, 0); // RL -> Merger L
+                    gainLRRef.current.connect(mergerRef.current, 0, 1); // LR -> Merger R
+                    gainRRRef.current.connect(mergerRef.current, 0, 1); // RR -> Merger R
+                    
+                    // Connect Merger to destination
+                    mergerRef.current.connect(ctx.destination);
+                }
             }
+
+            // Always disconnect previous source node before binding a new video element
+            if (sourceNodeRef.current) {
+                try {
+                    sourceNodeRef.current.disconnect();
+                } catch (e) {}
+                sourceNodeRef.current = null;
+            }
+
+            console.log('[AudioCtx] Binding MediaElementAudioSourceNode to video');
+            sourceNodeRef.current = audioCtxRef.current.createMediaElementSource(video);
+            if (splitterRef.current) {
+                sourceNodeRef.current.connect(splitterRef.current);
+            }
+            
+            // Establish initial connection immediately without ramp
+            applyAudioRouting(audioMode, true);
+            
             if (audioCtxRef.current.state === 'suspended') {
                 audioCtxRef.current.resume().catch(() => {});
             }
@@ -119,22 +211,12 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
         }
     }, [audioMode, applyAudioRouting]);
 
-    // Update routing when mode changes — lazy-init AudioContext only for non-stereo
+    // Update routing when mode changes
     useEffect(() => {
-        if (audioMode !== 'stereo') {
-            // User wants L/R channel routing → need Web Audio API
-            if (!audioCtxRef.current) {
-                initAudioContext();
-            } else {
-                applyAudioRouting(audioMode);
-            }
+        if (!audioCtxRef.current) {
+            initAudioContext();
         } else {
-            // Stereo mode: if AudioContext already exists, re-apply stereo routing
-            // (user switched back from L/R to stereo)
-            if (audioCtxRef.current) {
-                applyAudioRouting(audioMode);
-            }
-            // If AudioContext was never created, do nothing — audio flows naturally
+            applyAudioRouting(audioMode);
         }
     }, [audioMode, applyAudioRouting, initAudioContext]);
 
@@ -142,8 +224,17 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
     useEffect(() => {
         if (videoRef.current) {
             videoRef.current.playbackRate = pitch;
-            // Native pitch manipulation via playbackRate (chipmunk effect if false)
-            (videoRef.current as any).preservesPitch = false;
+            // Native pitch manipulation via playbackRate
+            // Use preservesPitch = true at standard speed to exploit native hardware pipeline, otherwise false
+            if (pitch === 1.0) {
+                (videoRef.current as any).preservesPitch = true;
+                (videoRef.current as any).mozPreservesPitch = true;
+                (videoRef.current as any).webkitPreservesPitch = true;
+            } else {
+                (videoRef.current as any).preservesPitch = false;
+                (videoRef.current as any).mozPreservesPitch = false;
+                (videoRef.current as any).webkitPreservesPitch = false;
+            }
         }
     }, [pitch, currentSong]);
 
@@ -351,6 +442,7 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
         >
             {/* ── Video Element ─────────────────────────────────────── */}
             <video
+                key={currentSong ? currentSong.id : 'idle'}
                 ref={videoRef}
                 src={videoSrc}
                 autoPlay
@@ -363,13 +455,8 @@ export default function VideoPlayer({ roomId, onSessionUpdated }: VideoPlayerPro
                     setBuffering(false); 
                     setError(null); 
                     retryCount.current = 0;
-                    // DON'T call initAudioContext() here — it permanently captures
-                    // audio output via createMediaElementSource() and on Android TV
-                    // WebView the pipeline breaks when src changes (2nd song = no audio).
-                    // Instead, just resume existing AudioContext if user was using L/R mode.
-                    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-                        audioCtxRef.current.resume().catch(() => {});
-                    }
+                    // Always initialize AudioContext on play so the pipeline is pre-established!
+                    initAudioContext();
                 }}
                 onCanPlay={handleCanPlay}
                 onLoadedData={handleLoadedData}

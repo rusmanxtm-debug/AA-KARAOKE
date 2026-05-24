@@ -17,11 +17,13 @@ interface RoomItem {
     id: string;
     name: string;
     type: string;
+    token: string;
 }
 
 interface ClientProps {
     initialData: {
         localIp: string;
+        publicUrl?: string;
         connectionType?: string;
         oscHost?: string;
         oscPort?: number;
@@ -42,6 +44,7 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
     const [connectionType, setConnectionType] = useState<string>(initialData.connectionType || "WEBPAGE");
     const [oscHost, setOscHost] = useState<string>(initialData.oscHost || "127.0.0.1");
     const [oscPort, setOscPort] = useState<number>(initialData.oscPort || 7000);
+    const [publicUrl, setPublicUrl] = useState<string>(initialData.publicUrl || "");
 
     const [minTipRunning, setMinTipRunning] = useState<number>(initialData.minTipRunning || 50000);
     const [minTipText, setMinTipText] = useState<number>(initialData.minTipText || 100000);
@@ -105,7 +108,8 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
                     minTipVideo,
                     productId: targetId,
                     templates,
-                    operatorTemplates
+                    operatorTemplates,
+                    publicUrl
                 });
                 setSuccessMsg("Pembaruan metode penyiaran, tarif, pemetaan akuntansi, dan seluruh templat berhasil diterapkan!");
                 setTimeout(() => setSuccessMsg(""), 5000);
@@ -117,8 +121,14 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
 
     useEffect(() => {
         if (activeTab === "QR" && selectedRoomForQr && qrCanvasRef.current) {
-            const baseUrl = `http://${initialData.localIp}:3001/tv/guest-request.html`;
-            const fullUrl = `${baseUrl}?roomId=${encodeURIComponent(selectedRoomForQr.id)}`;
+            const hostBase = publicUrl.trim() 
+                ? (publicUrl.trim().endsWith("/") ? publicUrl.trim().slice(0, -1) : publicUrl.trim()) 
+                : `http://${initialData.localIp}:3001`;
+            
+            const baseUrl = `${hostBase}/tv/guest-request.html`;
+            const fullUrl = selectedRoomForQr.token 
+                ? `${baseUrl}?roomToken=${encodeURIComponent(selectedRoomForQr.token)}`
+                : `${baseUrl}?roomId=${encodeURIComponent(selectedRoomForQr.id)}`;
             
             QRCode.toCanvas(
                 qrCanvasRef.current,
@@ -131,7 +141,7 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
                 (error) => { if (error) console.error("Gagal menggambar QR Code:", error); }
             );
         }
-    }, [activeTab, selectedRoomForQr, initialData.localIp]);
+    }, [activeTab, selectedRoomForQr, initialData.localIp, publicUrl]);
 
     const downloadQrCode = () => {
         if (!qrCanvasRef.current || !selectedRoomForQr) return;
@@ -169,7 +179,7 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
                     }`}
                 >
                     <QrCode size={18} />
-                    <span>Cetak QR Meja (Auto-Lock)</span>
+                    <span>Cetak QR Room & Meja (Auto-Lock)</span>
                 </button>
             </div>
 
@@ -198,6 +208,25 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
                     )}
 
                     <div className="bg-[#18181f] border border-white/5 p-6 rounded-2xl space-y-6">
+                        {/* Domain Publik / Host URL */}
+                        <div className="bg-[#0f0f13] p-5 rounded-xl border border-white/5 space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-violet-400 uppercase tracking-wider mb-1">
+                                    Domain Publik / Host URL (Untuk Akses QR Code Luar)
+                                </label>
+                                <p className="text-xs text-gray-400">
+                                    Isi dengan domain publik (misal: <code>https://saweran.mykaraoke.com</code>) jika Anda menggunakan Cloudflare Tunnel untuk mengekspos web saweran ke internet seluler tamu. Kosongkan untuk menggunakan IP Lokal.
+                                </p>
+                            </div>
+                            <input
+                                type="text"
+                                value={publicUrl}
+                                onChange={(e) => setPublicUrl(e.target.value)}
+                                placeholder="Contoh: https://saweran.mykaraoke.com"
+                                className="w-full bg-[#18181f] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-violet-500 transition-colors"
+                            />
+                        </div>
+
                         {/* Pilihan Metode Koneksi Output */}
                         <div className="bg-[#0f0f13] p-5 rounded-xl border border-white/5 space-y-4">
                             <div>
@@ -474,10 +503,10 @@ export default function VideotronSettingsClient({ initialData }: ClientProps) {
                     <div className="border-b border-white/5 pb-4">
                         <h3 className="text-base font-bold text-cyan-400 uppercase tracking-wide flex items-center gap-2">
                             <QrCode size={20} />
-                            <span>Pusat Cetak Stiker QR Code Meja (Auto-Locking)</span>
+                            <span>Pusat Cetak Stiker QR Code Room & Meja (Auto-Locking)</span>
                         </h3>
                         <p className="text-xs text-gray-400 mt-1">
-                            Pindai stiker QR untuk mengunci otomatis pilihan ruangan kustomer, mencegah kesalahan input tagihan saweran.
+                            Pindai stiker QR untuk mengunci otomatis pilihan room/meja kustomer, mencegah kesalahan input tagihan saweran.
                         </p>
                     </div>
 

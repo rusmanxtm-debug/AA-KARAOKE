@@ -5,3 +5,5 @@ export { StartSessionModal } from "./StartSessionModal";
 export { CheckoutModal } from "./CheckoutModal";
 export { DirectOrderModal } from "./DirectOrderModal";
 export { ReceiptModal } from "./ReceiptModal";
+export { OrderModal } from "./OrderModal";
+export { PemanduAssignModal } from "./PemanduAssignModal";

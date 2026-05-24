@@ -201,6 +201,10 @@
         let sourceNode = null;
         let splitter = null;
         let merger = null;
+        let gainLL = null;
+        let gainLR = null;
+        let gainRL = null;
+        let gainRR = null;
         
         // DOM bindings
         const roomDisplay = document.getElementById('roomDisplay');
@@ -310,6 +314,16 @@
                 if (data.action === 'up') pitch = Math.min(2.0, pitch + 0.05);
                 if (data.action === 'down') pitch = Math.max(0.5, pitch - 0.05);
                 if (data.action === 'reset') pitch = 1.0;
+                
+                if (pitch === 1.0) {
+                    video.preservesPitch = true;
+                    video.mozPreservesPitch = true;
+                    video.webkitPreservesPitch = true;
+                } else {
+                    video.preservesPitch = false;
+                    video.mozPreservesPitch = false;
+                    video.webkitPreservesPitch = false;
+                }
                 video.playbackRate = pitch;
             });
 
@@ -332,11 +346,11 @@
             });
 
             // Real-time Session Sync
-            socket.on('session-start', () => checkSessionStatus());
-            socket.on('session-end', () => checkSessionStatus());
-            socket.on('session-updated', () => checkSessionStatus());
-            socket.on('room-update', () => checkSessionStatus());
-            socket.on('room_updated', () => checkSessionStatus());
+            socket.on('session-start', (data) => { if(!data || data.roomId === roomId) checkSessionStatus(); });
+            socket.on('session-end', (data) => { if(!data || data.roomId === roomId) checkSessionStatus(); });
+            socket.on('session-updated', (data) => { if(!data || data.roomId === roomId) checkSessionStatus(); });
+            socket.on('room-update', (data) => { if(!data || data.roomId === roomId) checkSessionStatus(); });
+            socket.on('room_updated', (data) => { if(!data || data.roomId === roomId) checkSessionStatus(); });
         }
 
         // ── 3. Skip Playback Core ───────────────────────────────────────────
@@ -354,6 +368,10 @@
                 return;
             }
             currentSong = song;
+            
+            // Reset pitch and mode on transition to default
+            pitch = 1.0;
+            audioMode = 'stereo';
 
             // 1. Destroy old video element completely with strict resource releasing
             const oldVideo = videoContainer.querySelector('video');
@@ -377,15 +395,12 @@
             }
             videoContainer.innerHTML = '';
             
-            // Clean up Web Audio reference on transition
-            if (audioCtx) {
+            // Disconnect old source node on transition but keep the context alive
+            if (sourceNode) {
                 try {
-                    audioCtx.close();
-                    audioCtx = null;
-                    sourceNode = null;
-                    splitter = null;
-                    merger = null;
+                    sourceNode.disconnect();
                 } catch (e) {}
+                sourceNode = null;
             }
 
             if (!song) {
@@ -450,10 +465,9 @@
                 hideSpinner();
                 hideError();
                 
-                // If audio mode is Left/Right routing, let's setup audio router
-                if (audioMode !== 'stereo') {
-                    applyAudioRouting(audioMode);
-                }
+                // Always establish AudioContext pipeline immediately on playing
+                // to make dynamic vocal mode switches instantaneous and clickless!
+                initAudioContext(video);
             };
             
             video.oncanplay = () => {
@@ -467,6 +481,15 @@
 
         // ── 5. Unmute Playback Handlers ─────────────────────────────────────
         function tryPlayVideo(video) {
+            if (pitch === 1.0) {
+                video.preservesPitch = true;
+                video.mozPreservesPitch = true;
+                video.webkitPreservesPitch = true;
+            } else {
+                video.preservesPitch = false;
+                video.mozPreservesPitch = false;
+                video.webkitPreservesPitch = false;
+            }
             video.playbackRate = pitch;
             video.muted = false;
             video.play()
@@ -523,51 +546,122 @@
         });
 
         // ── 6. Audio Routing (Web Audio API) ────────────────────────────────
-        function applyAudioRouting(mode) {
-            const video = document.querySelector('#videoContainer video');
+        function initAudioContext(video) {
             if (!video) return;
+            try {
+                if (audioCtx && audioCtx.state === 'closed') {
+                    audioCtx = null;
+                    sourceNode = null;
+                    splitter = null;
+                    merger = null;
+                    gainLL = null;
+                    gainLR = null;
+                    gainRL = null;
+                    gainRR = null;
+                }
 
-            // Lazy-init AudioContext only when left/right is selected
-            if (mode !== 'stereo') {
-                try {
-                    if (!audioCtx) {
-                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                        audioCtx = new AudioContextClass();
-                        sourceNode = audioCtx.createMediaElementSource(video);
-                        splitter = audioCtx.createChannelSplitter(2);
-                        merger = audioCtx.createChannelMerger(2);
-                        sourceNode.connect(splitter);
-                    }
+                if (!audioCtx) {
+                    console.log('[AudioCtx] Initializing static AudioContext and routing nodes');
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass({ latencyHint: 'playback' });
                     
-                    splitter.disconnect();
-                    if (mode === 'left') {
-                        splitter.connect(merger, 0, 0); // L -> L
-                        splitter.connect(merger, 0, 1); // L -> R
-                    } else if (mode === 'right') {
-                        splitter.connect(merger, 1, 0); // R -> L
-                        splitter.connect(merger, 1, 1); // R -> R
-                    }
+                    splitter = audioCtx.createChannelSplitter(2);
+                    merger = audioCtx.createChannelMerger(2);
                     
-                    merger.disconnect();
+                    // Create static gain nodes
+                    gainLL = audioCtx.createGain();
+                    gainLR = audioCtx.createGain();
+                    gainRL = audioCtx.createGain();
+                    gainRR = audioCtx.createGain();
+                    
+                    // Connect Splitter L (0) to GainLL and GainLR
+                    splitter.connect(gainLL, 0, 0);
+                    splitter.connect(gainLR, 0, 0);
+                    
+                    // Connect Splitter R (1) to GainRL and GainRR
+                    splitter.connect(gainRL, 1, 0);
+                    splitter.connect(gainRR, 1, 0);
+                    
+                    // Connect Gain nodes to Merger inputs
+                    gainLL.connect(merger, 0, 0);
+                    gainRL.connect(merger, 0, 0);
+                    gainLR.connect(merger, 0, 1);
+                    gainRR.connect(merger, 0, 1);
+                    
                     merger.connect(audioCtx.destination);
-                    
-                    if (audioCtx.state === 'suspended') {
-                        audioCtx.resume();
-                    }
-                } catch (e) {
-                    console.error('[Audio Routing Error]', e);
                 }
-            } else {
-                // If stereo is requested and we had AudioContext setup, we route stereo
-                if (audioCtx && splitter && merger) {
+
+                if (sourceNode) {
                     try {
-                        splitter.disconnect();
-                        splitter.connect(merger, 0, 0); // L -> L
-                        splitter.connect(merger, 1, 1); // R -> R
-                        merger.disconnect();
-                        merger.connect(audioCtx.destination);
+                        sourceNode.disconnect();
                     } catch (e) {}
+                    sourceNode = null;
                 }
+
+                console.log('[AudioCtx] Binding new MediaElementAudioSourceNode to video');
+                sourceNode = audioCtx.createMediaElementSource(video);
+                sourceNode.connect(splitter);
+
+                // Apply initial routing immediately without ramp
+                applyAudioRouting(audioMode, true);
+
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.error('[AudioCtx Init Error]', e);
+            }
+        }
+
+        function applyAudioRouting(mode, immediate = false) {
+            if (!audioCtx || !gainLL || !gainLR || !gainRL || !gainRR) return;
+            
+            try {
+                const now = audioCtx.currentTime;
+                const rampTime = immediate ? 0 : 0.02; // 20ms transition ramp
+
+                let targetLL = 0;
+                let targetLR = 0;
+                let targetRL = 0;
+                let targetRR = 0;
+
+                if (mode === 'stereo') {
+                    targetLL = 1;
+                    targetRR = 1;
+                } else if (mode === 'left') {
+                    targetLL = 1;
+                    targetLR = 1;
+                } else if (mode === 'right') {
+                    targetRL = 1;
+                    targetRR = 1;
+                }
+
+                const setGain = (gainNode, value) => {
+                    if (!gainNode) return;
+                    try {
+                        gainNode.gain.cancelScheduledValues(now);
+                        if (immediate) {
+                            gainNode.gain.setValueAtTime(value, now);
+                        } else {
+                            gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+                            gainNode.gain.linearRampToValueAtTime(value, now + rampTime);
+                        }
+                    } catch (e) {
+                        console.error('[AudioCtx] Failed to set gain value', e);
+                        gainNode.gain.value = value;
+                    }
+                };
+
+                setGain(gainLL, targetLL);
+                setGain(gainLR, targetLR);
+                setGain(gainRL, targetRL);
+                setGain(gainRR, targetRR);
+
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.error('[Audio Routing Error]', e);
             }
         }
 

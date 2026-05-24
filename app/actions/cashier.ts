@@ -524,7 +524,13 @@ export async function endSession(sessionId: string, roomId: string, paymentMetho
 }
 
 
-export async function settlePiutang(sessionId: string, paymentMethod: string, paymentRef?: string, amount?: number) {
+export async function settlePiutang(
+    sessionId: string, 
+    paymentMethod: string, 
+    paymentRef?: string, 
+    amount?: number,
+    isAdmin: boolean = false
+) {
     const session = await prisma.roomSession.findUnique({
         where: { id: sessionId }
     });
@@ -535,7 +541,7 @@ export async function settlePiutang(sessionId: string, paymentMethod: string, pa
     }
 
     const activeShift = await getActiveShift();
-    if (!activeShift) {
+    if (!isAdmin && !activeShift) {
         throw new Error("Shift belum dibuka. Harap buka shift terlebih dahulu.");
     }
 
@@ -556,7 +562,14 @@ export async function settlePiutang(sessionId: string, paymentMethod: string, pa
     const newStatus = isFullyPaid ? "COMPLETED" : "PIUTANG";
     const newPaymentStatus = isFullyPaid ? "PAID" : "PARTIAL";
 
-    await prisma.$transaction([
+    // Build the business date for transactions without shift
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const transBusinessDate = isAdmin 
+        ? (activeShift?.businessDate || today) 
+        : activeShift!.businessDate;
+
+    const operations: any[] = [
         // 1. Create Payment Transaction record
         prisma.paymentTransaction.create({
             data: {
@@ -564,8 +577,8 @@ export async function settlePiutang(sessionId: string, paymentMethod: string, pa
                 amount: paymentAmount,
                 method: paymentMethod,
                 reference: paymentRef,
-                shiftId: activeShift.id,
-                businessDate: activeShift.businessDate
+                shiftId: isAdmin ? null : activeShift!.id,
+                businessDate: transBusinessDate
             }
         }),
         // 2. Update Session status
@@ -589,17 +602,24 @@ export async function settlePiutang(sessionId: string, paymentMethod: string, pa
                 paymentMethod: isFullyPaid ? paymentMethod : "PIUTANG",
                 paymentRef: isFullyPaid ? paymentRef : session.paymentRef
             }
-        }),
-        // 4. Record in CURRENT SHIFT (Only the newly paid amount)
-        prisma.shift.update({
-            where: { id: activeShift.id },
-            data: {
-                transactions: { increment: 1 },
-                // We record the partial amount in this shift so it matches cash expected
-                totalSales: { increment: paymentAmount } 
-            }
         })
-    ]);
+    ];
+
+    // 4. Record in CURRENT SHIFT (Only if not admin settlement and activeShift exists)
+    if (!isAdmin && activeShift) {
+        operations.push(
+            prisma.shift.update({
+                where: { id: activeShift.id },
+                data: {
+                    transactions: { increment: 1 },
+                    // We record the partial amount in this shift so it matches cash expected
+                    totalSales: { increment: paymentAmount } 
+                }
+            })
+        );
+    }
+
+    await prisma.$transaction(operations);
 
     revalidatePath("/kasir");
     return { success: true };
@@ -802,7 +822,14 @@ export async function createOrder(sessionId: string, items: { productId: number,
 
 }
 
-export async function createDirectOrder(items: { productId: number, qty: number }[], paymentMethod?: string, paymentRef?: string, discount: number = 0, qrisFee: number = 0) {
+export async function createDirectOrder(
+    items: { productId: number, qty: number }[],
+    packages: { promoId: number, qty: number, selections?: any[] }[] = [],
+    paymentMethod?: string,
+    paymentRef?: string,
+    discount: number = 0,
+    qrisFee: number = 0
+) {
     // 0. Check Active Shift
     const activeShift = await getActiveShift();
     if (!activeShift) {
@@ -811,7 +838,7 @@ export async function createDirectOrder(items: { productId: number, qty: number 
 
     // 1. Calculate Total & Create Items data
     let total = 0;
-    const orderItemsData = [];
+    const orderItemsData: any[] = [];
 
     const user = await getCurrentUser();
     const warehouseId = user.warehouseId;
@@ -819,6 +846,7 @@ export async function createDirectOrder(items: { productId: number, qty: number 
     // Fetch Rates — branch-aware
     const { taxRate: TAX_RATE, serviceRate: SERVICE_RATE } = await getRates(user.branchId);
 
+    // Process Regular Products
     for (const item of items) {
         const product = await prisma.product.findUnique({
             where: { id: item.productId },
@@ -837,9 +865,57 @@ export async function createDirectOrder(items: { productId: number, qty: number 
             price: effectivePrice // Snapshot effective price
         });
 
-        // 2. Decrement Stock (Recipe Aware)
+        // Decrement Stock (Recipe Aware)
         await decrementRecipeStock(product, item.qty, warehouseId);
     }
+
+    // Process Packages
+    for (const pkg of packages) {
+        const promo = await prisma.promo.findUnique({ where: { id: pkg.promoId } });
+        if (!promo) continue;
+
+        total += (promo.value || 0) * pkg.qty;
+
+        if (promo.packageItems) {
+            try {
+                const pItems = JSON.parse(promo.packageItems as string);
+                if (Array.isArray(pItems)) {
+                    for (const pItem of pItems) {
+                        const pId = typeof pItem === 'number' ? pItem : pItem.productId || pItem.id;
+                        const qty = typeof pItem === 'number' ? 1 : (pItem.qty || 1);
+                        
+                        const product = await prisma.product.findUnique({ where: { id: pId }, include: { recipeItems: true } });
+                        if (product) {
+                            orderItemsData.push({
+                                productId: product.id,
+                                qty: qty * pkg.qty,
+                                price: 0
+                            });
+                            await decrementRecipeStock(product, qty * pkg.qty, warehouseId);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Failed to parse packageItems", e);
+            }
+        }
+
+        if (pkg.selections && Array.isArray(pkg.selections)) {
+            for (const sel of pkg.selections) {
+                if (!sel.productId) continue;
+                const product = await prisma.product.findUnique({ where: { id: sel.productId }, include: { recipeItems: true } });
+                if (product) {
+                    orderItemsData.push({
+                        productId: product.id,
+                        qty: (sel.qty || 1) * pkg.qty,
+                        price: 0
+                    });
+                    await decrementRecipeStock(product, (sel.qty || 1) * pkg.qty, warehouseId);
+                }
+            }
+        }
+    }
+
 
     // 3. Create Order (include QRIS fee in total for records)
     const newOrder = await prisma.order.create({

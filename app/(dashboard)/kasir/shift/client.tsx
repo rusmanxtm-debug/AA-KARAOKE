@@ -500,7 +500,7 @@ export default function ShiftClient({ activeShift, history, initialSettings, use
         }).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }, [activeShift]);
 
-    const currentCash = activeShift ? (activeShift.startCash + activeShift.totalSales + activeShift.cashIn - activeShift.cashOut) : 0;
+    const currentCash = activeShift ? (activeShift.startCash + (activeShift.cashSales || 0) + activeShift.cashIn - activeShift.cashOut) : 0;
 
     return (
         <div className="p-8 max-w-5xl">

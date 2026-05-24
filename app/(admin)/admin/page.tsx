@@ -1,13 +1,21 @@
 import { DollarSign, Music, Users, ArrowUpRight, ArrowDownRight, CheckSquare, TrendingUp, BarChart3, Calculator, Smartphone, ArrowRight } from "lucide-react";
 import { getAdminDashboardStats, getRevenueTrends, getProfitLossReport, getApprovalCounts } from "@/app/actions/admin";
 import Link from "next/link";
+import DashboardFilter from "./components/DashboardFilter";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
-    const stats = await getAdminDashboardStats();
-    const trends = await getRevenueTrends(7);
-    const pl = await getProfitLossReport();
+interface PageProps {
+    searchParams: {
+        date?: string;
+    };
+}
+
+export default async function AdminPage({ searchParams }: PageProps) {
+    const dateStr = searchParams.date || new Date().toISOString().split("T")[0];
+    const stats = await getAdminDashboardStats(dateStr);
+    const trends = await getRevenueTrends(7, dateStr);
+    const pl = await getProfitLossReport(undefined, undefined, undefined, dateStr);
     const approvals = await getApprovalCounts();
 
     return (
@@ -17,12 +25,13 @@ export default async function AdminPage() {
                     <h1 className="text-3xl font-bold text-white tracking-tight">Dashboard Overview</h1>
                     <p className="text-gray-400 text-sm mt-1">Welcome back, Administrator</p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex gap-3 items-center">
+                    <DashboardFilter initialDate={dateStr} />
                     <Link href="/admin/mobile" className="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-lg shadow-violet-600/20">
                         <Smartphone size={18} />
                         Buka Mobile Portal
                     </Link>
-                    <span className="bg-white/5 border border-white/10 px-3 py-1 rounded-lg text-xs text-gray-400 flex items-center gap-2">
+                    <span className="bg-white/5 border border-white/10 px-3 py-1 rounded-lg text-xs text-gray-400 flex items-center gap-2 h-9">
                         Last Updated: {new Date().toLocaleTimeString("id-ID")}
                     </span>
                 </div>
@@ -102,10 +111,13 @@ export default async function AdminPage() {
 
                     return (
                         <div className="flex items-end justify-between gap-2 px-2" style={{ height: `${maxBarHeight + 60}px` }}>
-                            {trends.map((day, i) => {
-                                const barHeight = hasData
+                             {trends.map((day, i) => {
+                                const barHeight = day.revenue > 0
                                     ? Math.max((day.revenue / maxRevenue) * maxBarHeight, 8)
-                                    : 8;
+                                    : 2;
+                                const barClass = day.revenue > 0
+                                    ? "w-full bg-gradient-to-t from-violet-600 to-violet-400 rounded-t-lg hover:from-violet-500 hover:to-violet-300 transition-all cursor-pointer"
+                                    : "w-full bg-white/10 rounded-t-lg transition-all cursor-default";
                                 return (
                                     <div key={i} className="flex-1 flex flex-col items-center group">
                                         {/* Tooltip - shows on hover */}
@@ -116,7 +128,7 @@ export default async function AdminPage() {
                                         </div>
                                         {/* Bar */}
                                         <div
-                                            className="w-full bg-gradient-to-t from-violet-600 to-violet-400 rounded-t-lg hover:from-violet-500 hover:to-violet-300 transition-all cursor-pointer"
+                                            className={barClass}
                                             style={{ height: `${barHeight}px` }}
                                         ></div>
                                         {/* Label */}

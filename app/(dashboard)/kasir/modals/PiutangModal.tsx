@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
-import { CreditCard, DollarSign, Loader2, ChevronRight } from "lucide-react";
+import { CreditCard, DollarSign, Loader2, ChevronRight, Search } from "lucide-react";
 import { Modal } from "@/app/(dashboard)/kasir/components/Modal";
 import { getPiutangSessions, settlePiutang } from "@/app/actions/cashier";
 import { useRouter } from "next/navigation";
@@ -35,6 +35,7 @@ export function PiutangModal({ isOpen, onClose, onSuccess, onError }: Props) {
     const [settleMethod, setSettleMethod] = useState<PaymentMethod>("CASH");
     const [settleRef, setSettleRef] = useState("");
     const [settleAmount, setSettleAmount] = useState<string>("");
+    const [searchTerm, setSearchTerm] = useState("");
 
     // Fetch on open
     useEffect(() => {
@@ -71,6 +72,14 @@ export function PiutangModal({ isOpen, onClose, onSuccess, onError }: Props) {
             }
         });
     };
+
+    const filteredSessions = sessions.filter((s) => {
+        const query = searchTerm.toLowerCase();
+        const matchGuest = s.guestName?.toLowerCase().includes(query);
+        const matchId = s.id.toLowerCase().includes(query);
+        const matchRoom = s.room.name.toLowerCase().includes(query);
+        return matchGuest || matchId || matchRoom;
+    });
 
     if (selected) {
         return (
@@ -157,36 +166,53 @@ export function PiutangModal({ isOpen, onClose, onSuccess, onError }: Props) {
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Daftar Piutang">
-            <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                {loading && (
-                    <div className="flex items-center justify-center py-8">
-                        <Loader2 size={24} className="animate-spin text-violet-400" />
-                    </div>
-                )}
-                {!loading && sessions.length === 0 && (
-                    <div className="text-center text-gray-500 py-8 text-sm">
-                        <DollarSign size={32} className="mx-auto mb-2 opacity-50" />
-                        Tidak ada piutang
-                    </div>
-                )}
-                {sessions.map((s) => (
-                    <button
-                        key={s.id}
-                        onClick={() => setSelected(s)}
-                        className="w-full p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-left transition-all flex items-center justify-between group"
-                    >
-                        <div>
-                            <div className="text-sm font-bold text-white">{s.guestName || "Guest"}</div>
-                            <div className="text-xs text-gray-500 mt-0.5">
-                                {s.room.name} • {new Date(s.endTime || s.startTime).toLocaleDateString("id-ID")}
-                            </div>
-                            <div className="text-xs text-amber-400 font-mono mt-1">
-                                Sisa: Rp {(s.totalAmount - s.totalPaid).toLocaleString("id-ID")}
-                            </div>
+            <div className="space-y-4">
+                {/* Search Bar */}
+                <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Cari nomor nota, nama, atau room..."
+                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 py-3 text-white focus:outline-none focus:border-violet-500 text-sm transition-all"
+                    />
+                </div>
+
+                <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1 custom-scrollbar">
+                    {loading && (
+                        <div className="flex items-center justify-center py-8">
+                            <Loader2 size={24} className="animate-spin text-violet-400" />
                         </div>
-                        <ChevronRight size={16} className="text-gray-600 group-hover:text-violet-400 transition-colors" />
-                    </button>
-                ))}
+                    )}
+                    {!loading && filteredSessions.length === 0 && (
+                        <div className="text-center text-gray-500 py-8 text-sm">
+                            <DollarSign size={32} className="mx-auto mb-2 opacity-50" />
+                            {searchTerm ? "Nota tidak ditemukan" : "Tidak ada piutang"}
+                        </div>
+                    )}
+                    {filteredSessions.map((s) => (
+                        <button
+                            key={s.id}
+                            onClick={() => setSelected(s)}
+                            className="w-full p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-left transition-all flex items-center justify-between group"
+                        >
+                            <div>
+                                <div className="text-sm font-bold text-white">{s.guestName || "Guest"}</div>
+                                <div className="text-xs text-gray-500 mt-0.5">
+                                    {s.room.name} • {new Date(s.endTime || s.startTime).toLocaleDateString("id-ID")}
+                                </div>
+                                <div className="text-xs text-amber-400 font-mono mt-1">
+                                    Sisa: Rp {(s.totalAmount - s.totalPaid).toLocaleString("id-ID")}
+                                </div>
+                                <div className="text-[10px] text-gray-600 font-mono mt-1 truncate max-w-[240px]">
+                                    ID: {s.id}
+                                </div>
+                            </div>
+                            <ChevronRight size={16} className="text-gray-600 group-hover:text-violet-400 transition-colors" />
+                        </button>
+                    ))}
+                </div>
             </div>
         </Modal>
     );

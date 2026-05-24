@@ -48,23 +48,20 @@ export default function RoomClient({
             socket.emit('join-room', roomId);
         });
 
-        socket.on('session-start', (data: any) => {
-            if (data.roomId !== roomId) return;
-            console.log("[RoomClient] Session Started!");
-            router.refresh();
-        });
+        const handleSessionEvent = (data: any) => {
+            console.log("[RoomClient] Session/Room event received:", data);
+            const incomingRoomId = typeof data === 'string' ? data : (data?.roomId || data?.id);
+            if (!incomingRoomId || incomingRoomId === roomId) {
+                console.log("[RoomClient] Sync event targets this room, refreshing Next.js routes!");
+                router.refresh();
+            }
+        };
 
-        socket.on('session-end', (data: any) => {
-            if (data.roomId !== roomId) return;
-            console.log("[RoomClient] Session Ended!");
-            router.refresh();
-        });
-
-        socket.on('session-updated', (data: any) => {
-            if (data.roomId !== roomId) return;
-            console.log("[RoomClient] Session Updated!");
-            router.refresh();
-        });
+        socket.on('session-start', handleSessionEvent);
+        socket.on('session-end', handleSessionEvent);
+        socket.on('session-updated', handleSessionEvent);
+        socket.on('room-update', handleSessionEvent);
+        socket.on('room_updated', handleSessionEvent);
 
         return () => {
             socket.disconnect();

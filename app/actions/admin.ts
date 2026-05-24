@@ -1,39 +1,62 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/session-helper";
 
-export async function getAdminDashboardStats() {
-    const today = new Date();
+export async function getAdminDashboardStats(dateStr?: string) {
+    const user = await getCurrentUser();
+    const branchId = user.branchId;
+
+    const today = dateStr ? new Date(dateStr) : new Date();
     today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    // Get today's completed sessions for revenue
+    // Get today's completed sessions for revenue (using businessDate)
     const todaySessions = await prisma.roomSession.findMany({
         where: {
             status: { in: ["COMPLETED", "PIUTANG"] },
-            endTime: {
-                gte: today,
-                lt: tomorrow
-            }
+            businessDate: today,
+            ...(branchId ? { room: { floor: { branchId } } } : {})
         }
     });
-    const todayRevenue = todaySessions.reduce((sum, s) => sum + s.totalAmount, 0);
 
-    // Get active rooms count
-    const totalRooms = await prisma.room.count();
-    const occupiedRooms = await prisma.room.count({
-        where: { status: "OCCUPIED" }
+    // Get today's completed direct orders for revenue (using businessDate)
+    const todayDirectOrders = await prisma.order.findMany({
+        where: {
+            type: "DIRECT",
+            status: "COMPLETED",
+            businessDate: today,
+            ...(branchId ? { shift: { branchId } } : {})
+        }
     });
 
-    // Get today's orders
+    const sessionsRevenue = todaySessions.reduce((sum, s) => sum + s.totalAmount, 0);
+    const directRevenue = todayDirectOrders.reduce((sum, o) => sum + o.total, 0);
+    const todayRevenue = sessionsRevenue + directRevenue;
+
+    // Get active rooms count
+    const totalRooms = await prisma.room.count({
+        where: {
+            ...(branchId ? { floor: { branchId } } : {})
+        }
+    });
+    const occupiedRooms = await prisma.room.count({
+        where: { 
+            status: "OCCUPIED",
+            ...(branchId ? { floor: { branchId } } : {})
+        }
+    });
+
+    // Get today's orders (using businessDate)
     const todayOrders = await prisma.order.findMany({
         where: {
-            createdAt: {
-                gte: today,
-                lt: tomorrow
-            },
-            status: { not: "CANCELLED" }
+            businessDate: today,
+            status: { not: "CANCELLED" },
+            ...(branchId ? {
+                OR: [
+                    { session: { room: { floor: { branchId } } } },
+                    { shift: { branchId } }
+                ]
+            } : {})
         },
         include: {
             items: {
@@ -69,29 +92,41 @@ export async function getAdminDashboardStats() {
     };
 }
 
-export async function getRevenueTrends(days: number = 7) {
+export async function getRevenueTrends(days: number = 7, dateStr?: string) {
     const results = [];
+    const user = await getCurrentUser();
+    const branchId = user.branchId;
+
+    const baseDate = dateStr ? new Date(dateStr) : new Date();
+    baseDate.setHours(0, 0, 0, 0);
 
     for (let i = days - 1; i >= 0; i--) {
-        const date = new Date();
+        const date = new Date(baseDate);
         date.setDate(date.getDate() - i);
         date.setHours(0, 0, 0, 0);
 
-        const nextDay = new Date(date);
-        nextDay.setDate(nextDay.getDate() + 1);
-
-        // Get completed sessions for this day
+        // Get completed sessions for this day (using businessDate)
         const sessions = await prisma.roomSession.findMany({
             where: {
                 status: { in: ["COMPLETED", "PIUTANG"] },
-                endTime: {
-                    gte: date,
-                    lt: nextDay
-                }
+                businessDate: date,
+                ...(branchId ? { room: { floor: { branchId } } } : {})
             }
         });
 
-        const revenue = sessions.reduce((sum, s) => sum + s.totalAmount, 0);
+        // Get completed direct orders for this day (using businessDate)
+        const directOrders = await prisma.order.findMany({
+            where: {
+                type: "DIRECT",
+                status: "COMPLETED",
+                businessDate: date,
+                ...(branchId ? { shift: { branchId } } : {})
+            }
+        });
+
+        const sessionsRevenue = sessions.reduce((sum, s) => sum + s.totalAmount, 0);
+        const directRevenue = directOrders.reduce((sum, o) => sum + o.total, 0);
+        const revenue = sessionsRevenue + directRevenue;
 
         results.push({
             date: date.toLocaleDateString("id-ID", { weekday: "short", day: "numeric" }),
@@ -103,27 +138,49 @@ export async function getRevenueTrends(days: number = 7) {
     return results;
 }
 
-export async function getProfitLossReport(branchId?: number, startDate?: Date, endDate?: Date) {
-    const start = startDate ? new Date(startDate) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const end = endDate ? new Date(endDate) : new Date();
-    end.setHours(23, 59, 59, 999);
+export async function getProfitLossReport(branchId?: number, startDate?: Date, endDate?: Date, dateStr?: string) {
+    const user = await getCurrentUser();
+    const effectiveBranchId = branchId || user.branchId;
 
-    // 1. Revenue (Total Sales from Room Sessions)
+    const baseDate = dateStr ? new Date(dateStr) : new Date();
+    baseDate.setHours(0, 0, 0, 0);
+    const start = startDate ? new Date(startDate) : new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+    start.setHours(0, 0, 0, 0);
+    const end = endDate ? new Date(endDate) : new Date(baseDate);
+    end.setHours(0, 0, 0, 0);
+
+    // 1. Revenue (Total Sales from Room Sessions + Direct Orders) (using businessDate)
     const sessions = await prisma.roomSession.findMany({
         where: {
             status: { in: ["COMPLETED", "PIUTANG"] },
-            endTime: { gte: start, lte: end },
-            ...(branchId ? { room: { floor: { branchId } } } : {})
+            businessDate: { gte: start, lte: end },
+            ...(effectiveBranchId ? { room: { floor: { branchId: effectiveBranchId } } } : {})
         }
     });
-    const totalRevenue = sessions.reduce((sum, s) => sum + s.totalAmount, 0);
+    const sessionsRevenue = sessions.reduce((sum, s) => sum + s.totalAmount, 0);
 
-    // 2. COGS (HPP) - Cost of items sold
+    const directOrders = await prisma.order.findMany({
+        where: {
+            type: "DIRECT",
+            status: "COMPLETED",
+            businessDate: { gte: start, lte: end },
+            ...(effectiveBranchId ? { shift: { branchId: effectiveBranchId } } : {})
+        }
+    });
+    const directRevenue = directOrders.reduce((sum, o) => sum + o.total, 0);
+    const totalRevenue = sessionsRevenue + directRevenue;
+
+    // 2. COGS (HPP) - Cost of items sold (using businessDate)
     const orders = await prisma.order.findMany({
         where: {
             status: { in: ["COMPLETED", "PIUTANG"] },
-            createdAt: { gte: start, lte: end },
-            ...(branchId ? { session: { room: { floor: { branchId } } } } : {})
+            businessDate: { gte: start, lte: end },
+            ...(effectiveBranchId ? {
+                OR: [
+                    { session: { room: { floor: { branchId: effectiveBranchId } } } },
+                    { shift: { branchId: effectiveBranchId } }
+                ]
+            } : {})
         },
         include: {
             items: {
@@ -144,7 +201,7 @@ export async function getProfitLossReport(branchId?: number, startDate?: Date, e
         where: {
             date: { gte: start, lte: end },
             category: { notIn: ["PURCHASING", "STOK"] },
-            ...(branchId ? { branchId } : {})
+            ...(effectiveBranchId ? { branchId: effectiveBranchId } : {})
         }
     });
     const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
@@ -153,7 +210,7 @@ export async function getProfitLossReport(branchId?: number, startDate?: Date, e
     const unpaidPOs = await prisma.purchaseOrder.findMany({
         where: {
             isPaid: false,
-            ...(branchId ? { branchId } : {})
+            ...(effectiveBranchId ? { branchId: effectiveBranchId } : {})
         }
     });
     const totalDebt = unpaidPOs.reduce((sum, po) => sum + (po.totalAmount - po.totalPaid), 0);

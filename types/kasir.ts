@@ -60,6 +60,8 @@ export type Room = {
     shape: string;
     rotation: number;
     sessions: RoomSession[];
+    relayChannel?: number | null;
+    relayAddress?: string | null;
 };
 
 export type RoomSession = {
@@ -158,6 +160,8 @@ export type RoomType = {
     isTimeBased: boolean;
     relatedProductId?: number | null;
     relatedProduct?: Product | null;
+    useRelay?: boolean;
+    relayType?: string | null;
 };
 
 export type Floor = {

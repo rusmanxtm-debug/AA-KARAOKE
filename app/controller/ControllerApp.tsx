@@ -57,7 +57,7 @@ export default function ControllerApp({ rooms, menu, settings }: { rooms: any[],
     }, [selectedRoomId]);
 
     const loadRoomData = async (roomId: string) => {
-        setLoading(true);
+        if (!roomData) setLoading(true);
         try {
             const res = await getRoomSession(roomId);
             if (!res.error && res.room) {

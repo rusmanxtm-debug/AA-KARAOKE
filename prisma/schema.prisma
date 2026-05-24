@@ -73,6 +73,8 @@ model Room {
   height       Int           @default(100)
   shape        String        @default("RECT")
   rotation     Int           @default(0)
+  relayChannel Int?
+  relayAddress String?
   bookings     Booking[]
   floor        Floor?        @relation(fields: [floorId], references: [id])
   sessions     RoomSession[]
@@ -441,6 +443,8 @@ model RoomType {
   isTimeBased      Boolean  @default(true)
   relatedProductId Int?
   relatedProduct   Product? @relation(fields: [relatedProductId], references: [id])
+  useRelay         Boolean  @default(false)
+  relayType        String?
 }
 
 model StockMovement {

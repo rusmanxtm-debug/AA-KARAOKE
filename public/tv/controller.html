@@ -150,7 +150,7 @@
     </div>
 
     <!-- Header Section -->
-    <header class="glass px-6 py-4 flex justify-between items-center z-10 shrink-0 border-b border-white/5">
+    <header class="glass px-4 py-2.5 md:px-6 md:py-4 flex justify-between items-center z-10 shrink-0 border-b border-white/5">
         <div class="flex items-center gap-3">
             <div
                 class="w-10 h-10 bg-gradient-to-tr from-violet-600 to-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-lg tracking-wider">
@@ -158,17 +158,15 @@
             </div>
             <div>
                 <div class="flex items-center gap-2">
-                    <h1 id="roomDisplay" class="font-extrabold text-base leading-tight">Room 104</h1>
-                    <button onclick="changeRoomSelector()"
-                        class="text-[10px] bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded text-slate-300 transition font-bold uppercase tracking-wider">Ubah</button>
+                    <h1 id="roomDisplay" onclick="handleRoomClick()" class="font-extrabold text-sm md:text-base leading-tight cursor-pointer select-none">Room 104</h1>
                 </div>
                 <p id="countdownDisplay" class="text-xs text-violet-400 font-bold tracking-wide">00:00 Sisa Sesi</p>
             </div>
         </div>
 
         <button id="callStaffBtn"
-            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-indigo-900/30">
-            <span id="callStaffIcon" class="flex items-center justify-center"><svg class="w-4 h-4 text-white"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] md:text-xs font-extrabold tracking-wider uppercase px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl transition duration-150 flex items-center gap-1.5 active:scale-95 shadow-md shadow-indigo-900/30">
+            <span id="callStaffIcon" class="flex items-center justify-center"><svg class="w-3.5 h-3.5 md:w-4 md:h-4 text-white"
                     fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5">
@@ -177,27 +175,27 @@
         </button>
     </header>
 
-    <main class="flex-grow overflow-y-auto md:overflow-y-auto no-scrollbar p-3.5 md:p-6 space-y-3.5 md:space-y-6">
+    <main class="flex-grow overflow-y-auto md:overflow-y-auto no-scrollbar p-2.5 md:p-6 space-y-2.5 md:space-y-6">
 
         <!-- ── TAB 1: REMOTE CONTROLLER ── -->
-        <div id="tabContent_remote" class="tab-pane space-y-3.5 md:space-y-6">
-            <!-- Now Playing Overview (Centered Vinyl Disc at the top on portrait mobile) -->
+        <div id="tabContent_remote" class="tab-pane space-y-2.5 md:space-y-6">
+            <!-- Now Playing Overview (Super Compact on mobile) -->
             <div
-                class="glass p-3 md:p-5 rounded-2xl border border-violet-500/10 flex flex-col sm:flex-row items-center gap-3.5 md:gap-5 relative overflow-hidden glow-violet text-center sm:text-left shrink-0">
+                class="glass p-2 md:p-5 rounded-xl md:rounded-2xl border border-violet-500/10 flex flex-row items-center gap-3 md:gap-5 relative overflow-hidden glow-violet text-left shrink-0">
                 <!-- Glowing Vinyl Record disc on top/left -->
                 <div
-                    class="relative w-14 h-14 md:w-16 md:h-16 shrink-0 rounded-full bg-slate-950 border-4 border-slate-800 flex items-center justify-center shadow-lg shadow-violet-500/20 overflow-hidden mx-auto sm:mx-0">
+                    class="relative w-10 h-10 md:w-16 md:h-16 shrink-0 rounded-full bg-slate-950 border-2 md:border-4 border-slate-800 flex items-center justify-center shadow-lg shadow-violet-500/20 overflow-hidden">
                     <div id="vinylDisc"
                         class="absolute inset-0 bg-gradient-to-tr from-slate-900 via-zinc-800 to-slate-900 rounded-full flex items-center justify-center animate-vinyl animate-vinyl-paused">
                         <!-- Vinyl grooves -->
                         <div
-                            class="w-10 h-10 md:w-12 md:h-12 rounded-full border border-zinc-700/40 flex items-center justify-center">
+                            class="w-7 h-7 md:w-12 md:h-12 rounded-full border border-zinc-700/40 flex items-center justify-center">
                             <div
-                                class="w-7 h-7 md:w-8 md:h-8 rounded-full border border-zinc-700/60 flex items-center justify-center">
+                                class="w-5 h-5 md:w-8 md:h-8 rounded-full border border-zinc-700/60 flex items-center justify-center">
                                 <!-- Center label -->
                                 <div
-                                    class="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-violet-600 flex items-center justify-center">
-                                    <div class="w-1 h-1 md:w-1.5 md:h-1.5 rounded-full bg-white"></div>
+                                    class="w-2.5 h-2.5 md:w-4 md:h-4 rounded-full bg-violet-600 flex items-center justify-center">
+                                    <div class="w-0.5 h-0.5 md:w-1.5 md:h-1.5 rounded-full bg-white"></div>
                                 </div>
                             </div>
                         </div>
@@ -206,16 +204,16 @@
 
                 <div class="min-w-0 flex-grow w-full">
                     <span
-                        class="text-[9px] text-violet-400 font-extrabold uppercase tracking-widest block mb-0.5">Sedang
+                        class="text-[8px] md:text-[9px] text-violet-400 font-extrabold uppercase tracking-widest block mb-0.5">Sedang
                         Memutar</span>
-                    <h3 id="currentTitle" class="text-sm md:text-base font-extrabold text-white truncate leading-tight">
+                    <h3 id="currentTitle" class="text-xs md:text-base font-extrabold text-white truncate leading-tight">
                         Tidak Ada Lagu</h3>
-                    <p id="currentArtist" class="text-[11px] md:text-xs text-slate-400 truncate mt-0.5">Silakan
+                    <p id="currentArtist" class="text-[10px] md:text-xs text-slate-400 truncate mt-0.5">Silakan
                         tambahkan lagu ke antrean</p>
 
                     <!-- Playback Progress placeholder -->
                     <div
-                        class="w-full bg-slate-900 h-1 rounded-full overflow-hidden mt-2 relative border border-white/5">
+                        class="w-full bg-slate-900 h-1 rounded-full overflow-hidden mt-1.5 relative border border-white/5">
                         <div class="bg-gradient-to-r from-violet-500 to-fuchsia-500 h-full w-0 transition-all duration-300"
                             id="progressBar"></div>
                     </div>
@@ -223,14 +221,14 @@
             </div>
 
             <!-- Symmetrical Console Grid (Nada & Fitur Left, Click Wheel Center, Saluran Vokal Right) -->
-            <div class="grid grid-cols-2 md:grid-cols-12 gap-3.5 md:gap-6 items-stretch">
+            <div class="grid grid-cols-2 md:grid-cols-12 gap-2.5 md:gap-6 items-stretch">
 
                 <!-- LEFT PANEL: Nada Suara & Fitur Lain stacked (Order 2 on mobile, side-by-side with Right panel) -->
                 <div
-                    class="col-span-1 md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-3.5 md:gap-4 h-full order-2 md:order-1">
+                    class="col-span-1 md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-2.5 md:gap-4 h-full order-2 md:order-1">
                     <!-- Nada Suara Card -->
                     <div
-                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-2.5 md:space-y-3.5 shadow-md">
+                        class="glass p-2 md:p-5 rounded-2xl md:rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-1.5 md:space-y-3.5 shadow-md">
                         <h4
                             class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 justify-center md:justify-start">
                             <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
@@ -241,9 +239,9 @@
                             </svg>
                             NADA SUARA
                         </h4>
-                        <div class="grid grid-cols-3 gap-1.5 md:gap-2">
+                        <div class="grid grid-cols-3 gap-1 md:gap-2">
                             <button onclick="sendPitch('down')"
-                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-8 md:h-11 rounded-lg md:rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
                                 title="Nada Turun">
                                 <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
                                     stroke-width="2.5" viewBox="0 0 24 24">
@@ -251,7 +249,7 @@
                                 </svg>
                             </button>
                             <button onclick="sendPitch('reset')"
-                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-400 hover:text-white w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-400 hover:text-white w-full h-8 md:h-11 rounded-lg md:rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
                                 title="Reset Nada">
                                 <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
                                     stroke-width="2.5" viewBox="0 0 24 24">
@@ -261,7 +259,7 @@
                                 </svg>
                             </button>
                             <button onclick="sendPitch('up')"
-                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                class="bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 w-full h-8 md:h-11 rounded-lg md:rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
                                 title="Nada Naik">
                                 <svg class="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor"
                                     stroke-width="2.5" viewBox="0 0 24 24">
@@ -274,7 +272,7 @@
 
                     <!-- Fitur Lain Card -->
                     <div
-                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-2.5 md:space-y-3.5 shadow-md">
+                        class="glass p-2 md:p-5 rounded-2xl md:rounded-3xl border border-white/5 flex-grow flex flex-col justify-center space-y-1.5 md:space-y-3.5 shadow-md">
                         <h4
                             class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 justify-center md:justify-start">
                             <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
@@ -287,7 +285,7 @@
                         </h4>
                         <div class="grid grid-cols-2 gap-1.5 md:gap-2">
                             <button id="muteBtn" onclick="toggleMute()"
-                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-8 md:h-11 rounded-lg md:rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
                                 title="Mute Suara">
                                 <span id="muteBtnIcon">
                                     <svg class="w-4 h-4 md:w-5 md:h-5 text-red-400/80" fill="none" stroke="currentColor"
@@ -299,7 +297,7 @@
                                 </span>
                             </button>
                             <button id="lyricsBtn" onclick="toggleLyrics()"
-                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-9 md:h-11 rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
+                                class="w-full bg-slate-900 border border-white/5 hover:border-white/10 hover:bg-slate-800 text-slate-300 h-8 md:h-11 rounded-lg md:rounded-xl flex items-center justify-center active:scale-95 transition-all duration-100"
                                 title="Tutup Lirik">
                                 <span id="lyricsBtnIcon">
                                     <svg class="w-4 h-4 md:w-5 md:h-5 text-slate-400" fill="none" stroke="currentColor"
@@ -319,7 +317,7 @@
                 <div
                     class="col-span-2 md:col-span-4 lg:col-span-6 flex flex-col items-center justify-center order-1 md:order-2">
                     <div
-                        class="glass p-3.5 md:p-6 rounded-3xl border border-white/5 flex flex-col items-center justify-center space-y-3 md:space-y-4 glow-violet w-full h-full justify-center">
+                        class="glass p-2.5 md:p-6 rounded-2xl md:rounded-3xl border border-white/5 flex flex-col items-center justify-center space-y-2 md:space-y-4 glow-violet w-full h-full justify-center">
                         <h4
                             class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
                             <svg class="w-3.5 h-3.5 text-violet-400 animate-pulse" fill="none" stroke="currentColor"
@@ -335,13 +333,13 @@
 
                         <!-- Hardware style Click Wheel (Slightly smaller on mobile) -->
                         <div
-                            class="relative w-44 h-44 md:w-52 md:h-52 rounded-full bg-slate-950 border-2 border-white/5 flex items-center justify-center p-2 shadow-inner shadow-black/80">
+                            class="relative w-36 h-36 md:w-52 md:h-52 rounded-full bg-slate-950 border-2 border-white/5 flex items-center justify-center p-1.5 md:p-2 shadow-inner shadow-black/80">
                             <!-- Circular D-pad track background -->
-                            <div class="absolute inset-4 rounded-full border border-white/5 bg-slate-900/40"></div>
+                            <div class="absolute inset-3 md:inset-4 rounded-full border border-white/5 bg-slate-900/40"></div>
 
                             <!-- Top: Volume Up -->
                             <button onclick="sendVolume('up')"
-                                class="absolute top-2.5 md:top-3.5 w-14 h-11 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                class="absolute top-1 md:top-3.5 w-12 h-9 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
                                 title="Volume Up">
                                 <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
                                     viewBox="0 0 24 24">
@@ -353,7 +351,7 @@
 
                             <!-- Bottom: Volume Down -->
                             <button onclick="sendVolume('down')"
-                                class="absolute bottom-2.5 md:bottom-3.5 w-14 h-11 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                class="absolute bottom-1 md:bottom-3.5 w-12 h-9 md:h-12 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
                                 title="Volume Down">
                                 <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
                                     viewBox="0 0 24 24">
@@ -365,7 +363,7 @@
 
                             <!-- Left: Replay -->
                             <button onclick="sendPlayback('replay')"
-                                class="absolute left-2.5 md:left-3.5 w-11 md:w-12 h-14 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
+                                class="absolute left-1 md:left-3.5 w-10 md:w-12 h-10 md:h-14 flex flex-col items-center justify-center text-slate-400 hover:text-white active:scale-90 transition-all duration-100 z-10"
                                 title="Replay">
                                 <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="2.5"
                                     viewBox="0 0 24 24">
@@ -379,7 +377,7 @@
 
                             <!-- Right: Next/Skip -->
                             <button onclick="sendPlayback('next')"
-                                class="absolute right-2.5 md:right-3.5 w-11 md:w-12 h-14 flex flex-col items-center justify-center text-violet-400 hover:text-violet-200 active:scale-90 transition-all duration-100 z-10"
+                                class="absolute right-1 md:right-3.5 w-10 md:w-12 h-10 md:h-14 flex flex-col items-center justify-center text-violet-400 hover:text-violet-200 active:scale-90 transition-all duration-100 z-10"
                                 title="Next Song">
                                 <svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24">
                                     <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
@@ -390,14 +388,14 @@
 
                             <!-- Center Circular Button: Play/Pause -->
                             <button id="centerPlayPauseBtn" onclick="togglePlayPauseRemote()"
-                                class="w-18 h-18 md:w-22 md:h-22 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-600 to-indigo-600 flex flex-col items-center justify-center shadow-lg shadow-violet-600/30 hover:shadow-violet-600/50 hover:scale-105 active:scale-95 transition-all duration-150 z-20 border border-white/10"
+                                class="w-14 h-14 md:w-22 md:h-22 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-600 to-indigo-600 flex flex-col items-center justify-center shadow-lg shadow-violet-600/30 hover:shadow-violet-600/50 hover:scale-105 active:scale-95 transition-all duration-150 z-20 border border-white/10"
                                 title="Play / Pause">
-                                <svg id="centerPlayIcon" class="w-6 h-6 md:w-8 md:h-8 text-white filter drop-shadow"
+                                <svg id="centerPlayIcon" class="w-5 h-5 md:w-8 md:h-8 text-white filter drop-shadow"
                                     fill="currentColor" viewBox="0 0 24 24">
                                     <path d="M8 5v14l11-7z" />
                                 </svg>
                                 <svg id="centerPauseIcon"
-                                    class="w-6 h-6 md:w-8 md:h-8 text-white filter drop-shadow hidden"
+                                    class="w-5 h-5 md:w-8 md:h-8 text-white filter drop-shadow hidden"
                                     fill="currentColor" viewBox="0 0 24 24">
                                     <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                                 </svg>
@@ -410,7 +408,7 @@
                 <div
                     class="col-span-1 md:col-span-4 lg:col-span-3 flex flex-col justify-between h-full order-3 md:order-3">
                     <div
-                        class="glass p-3 md:p-5 rounded-3xl border border-white/5 space-y-2.5 md:space-y-4 glow-violet flex flex-col justify-center h-full shadow-md">
+                        class="glass p-2 md:p-5 rounded-2xl md:rounded-3xl border border-white/5 space-y-1.5 md:space-y-4 glow-violet flex flex-col justify-center h-full shadow-md">
                         <h4
                             class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2 justify-center md:justify-start">
                             <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2"
@@ -424,9 +422,9 @@
 
                         <!-- Premium Segmented Radio Buttons with symbols -->
                         <div
-                            class="grid grid-cols-3 gap-1 md:gap-2 bg-slate-950/60 p-1 md:p-1.5 rounded-2xl border border-white/5">
+                            class="grid grid-cols-3 gap-1 bg-slate-950/60 p-1 md:p-1.5 rounded-2xl border border-white/5">
                             <button id="audioBtn_stereo" onclick="sendAudioMode('stereo')"
-                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 bg-violet-600/10 border border-violet-500/20 text-violet-400 w-full glass glow-violet"
+                                class="flex flex-col items-center justify-center py-1.5 md:py-3.5 rounded-lg md:rounded-xl transition-all duration-150 bg-violet-600/10 border border-violet-500/20 text-violet-400 w-full glass glow-violet"
                                 title="Stereo (Vokal Ada)">
                                 <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
                                     stroke-width="2.2" viewBox="0 0 24 24">
@@ -438,7 +436,7 @@
                                     class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-1 md:mt-1.5">STEREO</span>
                             </button>
                             <button id="audioBtn_left" onclick="sendAudioMode('left')"
-                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
+                                class="flex flex-col items-center justify-center py-1.5 md:py-3.5 rounded-lg md:rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
                                 title="Kiri (Tanpa Vokal)">
                                 <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
                                     stroke-width="2.2" viewBox="0 0 24 24">
@@ -451,7 +449,7 @@
                                     class="text-[7px] md:text-[8px] font-black uppercase tracking-wider mt-1 md:mt-1.5">L-CH</span>
                             </button>
                             <button id="audioBtn_right" onclick="sendAudioMode('right')"
-                                class="flex flex-col items-center justify-center py-2.5 md:py-3.5 rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
+                                class="flex flex-col items-center justify-center py-1.5 md:py-3.5 rounded-lg md:rounded-xl transition-all duration-150 text-slate-400 border border-transparent hover:text-white w-full glass"
                                 title="Kanan (Tanpa Vokal)">
                                 <svg class="w-4.5 h-4.5 md:w-5 md:h-5" fill="none" stroke="currentColor"
                                     stroke-width="2.2" viewBox="0 0 24 24">
@@ -470,7 +468,7 @@
             </div>
 
             <!-- Sound Effects (SFX Wide Launchpad system) -->
-            <div class="glass p-3 md:p-5 rounded-3xl border border-white/5 space-y-2.5 md:space-y-4 glow-violet">
+            <div class="glass p-2 md:p-5 rounded-2xl md:rounded-3xl border border-white/5 space-y-1.5 md:space-y-4 glow-violet">
                 <h4
                     class="text-[9px] md:text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <svg class="w-3.5 h-3.5 text-violet-400 animate-pulse" fill="none" stroke="currentColor"
@@ -482,32 +480,32 @@
                     EFEK SUARA INTERAKTIF (LAUNCHPAD)
                 </h4>
 
-                <div class="grid grid-cols-4 gap-2 md:gap-3">
+                <div class="grid grid-cols-4 gap-1.5 md:gap-3">
                     <button onclick="sendSFX('applause')"
-                        class="glass hover:bg-amber-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-amber-500/10 hover:border-amber-500/30 shadow-md shadow-amber-950/5 hover:shadow-amber-500/10 flex flex-col items-center justify-center gap-1 group glow-amber">
+                        class="glass hover:bg-amber-600/5 py-1.5 px-1 md:py-4 md:px-3 rounded-xl md:rounded-2xl text-center active:scale-95 transition-all duration-200 border border-amber-500/10 hover:border-amber-500/30 shadow-md shadow-amber-950/5 hover:shadow-amber-500/10 flex flex-col items-center justify-center gap-1 group glow-amber">
                         <span
-                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">👏</span>
+                            class="text-lg md:text-2xl block transform group-hover:scale-125 transition duration-200">👏</span>
                         <span
                             class="text-[8px] md:text-[9px] uppercase font-black text-amber-400 tracking-widest block">Applause</span>
                     </button>
                     <button onclick="sendSFX('cheers')"
-                        class="glass hover:bg-emerald-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-emerald-500/10 hover:border-emerald-500/30 shadow-md shadow-emerald-950/5 hover:shadow-emerald-500/10 flex flex-col items-center justify-center gap-1 group glow-emerald">
+                        class="glass hover:bg-emerald-600/5 py-1.5 px-1 md:py-4 md:px-3 rounded-xl md:rounded-2xl text-center active:scale-95 transition-all duration-200 border border-emerald-500/10 hover:border-emerald-500/30 shadow-md shadow-emerald-950/5 hover:shadow-emerald-500/10 flex flex-col items-center justify-center gap-1 group glow-emerald">
                         <span
-                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">🎉</span>
+                            class="text-lg md:text-2xl block transform group-hover:scale-125 transition duration-200">🎉</span>
                         <span
                             class="text-[8px] md:text-[9px] uppercase font-black text-emerald-400 tracking-widest block">Cheers</span>
                     </button>
                     <button onclick="sendSFX('laughter')"
-                        class="glass hover:bg-blue-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-blue-500/10 hover:border-blue-500/30 shadow-md shadow-blue-950/5 hover:shadow-blue-500/10 flex flex-col items-center justify-center gap-1 group glow-blue">
+                        class="glass hover:bg-blue-600/5 py-1.5 px-1 md:py-4 md:px-3 rounded-xl md:rounded-2xl text-center active:scale-95 transition-all duration-200 border border-blue-500/10 hover:border-blue-500/30 shadow-md shadow-blue-950/5 hover:shadow-blue-500/10 flex flex-col items-center justify-center gap-1 group glow-blue">
                         <span
-                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">😂</span>
+                            class="text-lg md:text-2xl block transform group-hover:scale-125 transition duration-200">😂</span>
                         <span
                             class="text-[8px] md:text-[9px] uppercase font-black text-blue-400 tracking-widest block">Laughter</span>
                     </button>
                     <button onclick="sendSFX('booing')"
-                        class="glass hover:bg-rose-600/5 py-2.5 px-1.5 md:py-4 md:px-3 rounded-2xl text-center active:scale-95 transition-all duration-200 border border-rose-500/10 hover:border-rose-500/30 shadow-md shadow-rose-950/5 hover:shadow-rose-500/10 flex flex-col items-center justify-center gap-1 group glow-rose">
+                        class="glass hover:bg-rose-600/5 py-1.5 px-1 md:py-4 md:px-3 rounded-xl md:rounded-2xl text-center active:scale-95 transition-all duration-200 border border-rose-500/10 hover:border-rose-500/30 shadow-md shadow-rose-950/5 hover:shadow-rose-500/10 flex flex-col items-center justify-center gap-1 group glow-rose">
                         <span
-                            class="text-xl md:text-2xl block transform group-hover:scale-125 transition duration-200">👎</span>
+                            class="text-lg md:text-2xl block transform group-hover:scale-125 transition duration-200">👎</span>
                         <span
                             class="text-[8px] md:text-[9px] uppercase font-black text-rose-400 tracking-widest block">Booing</span>
                     </button>
@@ -1290,6 +1288,23 @@
             socket.emit('client-action', { event: 'control-sfx', data: { roomId, sfxType } });
         }
 
+        let roomClickCount = 0;
+        let roomClickTimer = null;
+
+        function handleRoomClick() {
+            roomClickCount++;
+            if (roomClickCount === 1) {
+                roomClickTimer = setTimeout(() => {
+                    roomClickCount = 0;
+                }, 2000);
+            }
+            if (roomClickCount >= 5) {
+                clearTimeout(roomClickTimer);
+                roomClickCount = 0;
+                changeRoomSelector();
+            }
+        }
+
         function changeRoomSelector() {
             if (confirm("Apakah Anda yakin ingin memindahkan tablet ini ke ruangan lain?")) {
                 localStorage.removeItem("aa_karwin_tablet_room");
@@ -1322,13 +1337,13 @@
             const icon = document.getElementById('callStaffIcon');
 
             if (roomData && roomData.callingStaff) {
-                btn.className = "bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-amber-900/30 animate-pulse";
+                btn.className = "bg-amber-600 hover:bg-amber-700 text-white text-[10px] md:text-xs font-extrabold tracking-wider uppercase px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl transition duration-150 flex items-center gap-1.5 active:scale-95 shadow-md shadow-amber-900/30 animate-pulse";
                 txt.textContent = "Memanggil...";
-                icon.innerHTML = `<svg class="w-4 h-4 text-white animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
+                icon.innerHTML = `<svg class="w-3.5 h-3.5 md:w-4 md:h-4 text-white animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
             } else {
-                btn.className = "bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold tracking-wider uppercase px-4 py-2.5 rounded-xl transition duration-150 flex items-center gap-2 active:scale-95 shadow-md shadow-indigo-900/30";
+                btn.className = "bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] md:text-xs font-extrabold tracking-wider uppercase px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg md:rounded-xl transition duration-150 flex items-center gap-1.5 active:scale-95 shadow-md shadow-indigo-900/30";
                 txt.textContent = "Panggil Staff";
-                icon.innerHTML = `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
+                icon.innerHTML = `<svg class="w-3.5 h-3.5 md:w-4 md:h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M3.124 7.5A8.969 8.969 0 015.292 3m13.416 0a8.969 8.969 0 012.168 4.5"></path></svg>`;
             }
         }
 

@@ -13,6 +13,7 @@ export async function getVideotronAdminData() {
     const connectionType = settings.videotron_connection_type || "WEBPAGE";
     const oscHost = settings.videotron_osc_host || "127.0.0.1";
     const oscPort = parseInt(settings.videotron_osc_port || "7000", 10);
+    const publicUrl = settings.videotron_public_url || "";
 
     // Variasi batas minimal per tipe media
     const minTipRunning = parseInt(settings.videotron_min_tip_running || "50000", 10);
@@ -57,13 +58,13 @@ export async function getVideotronAdminData() {
     });
 
     const activeRooms = await prisma.room.findMany({
-        where: { type: { not: "TABLE" } },
-        select: { id: true, name: true, type: true },
+        select: { id: true, name: true, type: true, token: true },
         orderBy: { id: "asc" }
     });
 
     return {
         localIp,
+        publicUrl,
         connectionType,
         oscHost,
         oscPort,
@@ -91,6 +92,7 @@ export async function saveVideotronAdminData(
         productId: number | null;
         templates: string[];
         operatorTemplates: string[];
+        publicUrl?: string;
     }
 ) {
     const updatePayload: Record<string, string> = {
@@ -102,7 +104,8 @@ export async function saveVideotronAdminData(
         videotron_min_tip_image: String(payload.minTipImage),
         videotron_min_tip_video: String(payload.minTipVideo),
         videotron_msg_templates: JSON.stringify(payload.templates),
-        videotron_operator_templates: JSON.stringify(payload.operatorTemplates)
+        videotron_operator_templates: JSON.stringify(payload.operatorTemplates),
+        videotron_public_url: payload.publicUrl || ""
     };
 
     if (payload.productId) {

@@ -41,6 +41,8 @@ export interface Room {
     rotation:     number;
     sessions?:    RoomSession[];
     floor?:       Floor;
+    relayChannel?: number;
+    relayAddress?: string;
 }
 
 export interface Floor {

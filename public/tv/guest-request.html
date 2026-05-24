@@ -3,108 +3,466 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Request Media & Saweran Videotron</title>
+    <title>Portal Saweran & Media Videotron VIP</title>
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="/socket.io/socket.io.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-dark: #090a0f;
+            --card-bg: rgba(17, 19, 31, 0.65);
+            --border-glow: rgba(139, 92, 246, 0.25);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.6);
+            --secondary: #d946ef;
+            --secondary-glow: rgba(217, 70, 239, 0.6);
+            --accent: #06b6d4;
+            --accent-glow: rgba(6, 182, 212, 0.6);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             font-family: 'Outfit', sans-serif;
-            background-color: #0b0f19;
-            color: #f1f5f9;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 20px;
+            padding: 16px;
             background-image: 
-                radial-gradient(at 10% 20%, rgba(139, 92, 246, 0.15) 0px, transparent 50%),
-                radial-gradient(at 90% 80%, rgba(6, 182, 212, 0.15) 0px, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.18) 0px, transparent 40%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.18) 0px, transparent 40%),
+                radial-gradient(at 50% 50%, rgba(217, 70, 239, 0.05) 0px, transparent 60%);
             background-attachment: fixed;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Container & Layout */
+        .container {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-bottom: 40px;
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Top Header */
+        .header {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .logo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(217, 70, 239, 0.15) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.1);
+        }
+
+        .logo-badge svg {
+            color: var(--secondary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
         }
 
         .header-title {
-            font-size: 1.8rem;
-            font-weight: 800;
-            text-align: center;
-            margin-bottom: 5px;
-            background: linear-gradient(135deg, #e0e7ff 0%, #a5b4fc 100%);
+            font-size: 1.85rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffffff 10%, #c084fc 50%, #818cf8 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            letter-spacing: 0.5px;
         }
 
         .header-subtitle {
-            font-size: 0.95rem;
-            color: #94a3b8;
-            margin-bottom: 25px;
-            text-align: center;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 400;
         }
 
-        .glass-card {
-            background: rgba(30, 41, 59, 0.5);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        /* LIVE PREVIEW SCREEN MOCKUP */
+        .preview-box {
+            background: rgba(8, 9, 15, 0.95);
+            border: 2px solid rgba(255, 255, 255, 0.05);
             border-radius: 20px;
-            padding: 25px;
-            width: 100%;
-            max-width: 440px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-            margin-bottom: 20px;
+            padding: 4px;
+            position: relative;
+            box-shadow: 
+                0 15px 35px -5px rgba(0, 0, 0, 0.6),
+                0 0 20px rgba(139, 92, 246, 0.15);
+            overflow: hidden;
         }
 
+        .preview-inner {
+            background-color: #030407;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+            background-size: 8px 8px, 100% 24px;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .preview-led-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: var(--danger);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: rgba(0,0,0,0.6);
+            padding: 3px 8px;
+            border-radius: 20px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            z-index: 10;
+        }
+
+        .preview-led-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--danger);
+            border-radius: 50%;
+            animation: blink 1s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 0.3; box-shadow: 0 0 0px var(--danger); }
+            to { opacity: 1; box-shadow: 0 0 6px var(--danger); }
+        }
+
+        .preview-watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 12px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.15);
+            letter-spacing: 1.5px;
+            z-index: 10;
+        }
+
+        /* Preview Display Styles */
+        .preview-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        /* 1. Videotron Text View */
+        .preview-text-wrapper {
+            animation: textGlowPulse 3s infinite alternate;
+        }
+
+        @keyframes textGlowPulse {
+            from { filter: drop-shadow(0 0 4px rgba(217, 70, 239, 0.4)); }
+            to { filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.7)); }
+        }
+
+        .preview-sender {
+            font-size: 0.8rem;
+            font-weight: 900;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            padding: 2px 10px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        .preview-msg {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.3;
+            max-width: 90%;
+            word-wrap: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* 2. Running Text View */
+        .preview-running-wrapper {
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .preview-running-text {
+            display: inline-block;
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #facc15;
+            text-shadow: 0 0 6px rgba(250, 204, 21, 0.6);
+            letter-spacing: 1px;
+            animation: marquee 12s linear infinite;
+            padding-left: 100%;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* 3. Image/Video View */
+        .preview-media-frame {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 10px;
+            position: relative;
+        }
+
+        .preview-media-label {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(4px);
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #fff;
+            max-width: 85%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            z-index: 2;
+        }
+
+        .preview-play-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 92, 246, 0.85);
+            border: 2px solid #ffffff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+            color: #fff;
+        }
+
+        /* Glassmorphic Form Card */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Room Lock Badge */
+        .room-lock-badge {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.08) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 10px 16px;
+            border-radius: 14px;
+            margin-bottom: 2px;
+        }
+
+        .room-lock-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .room-lock-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .room-lock-title {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .room-lock-value {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .room-lock-secured {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.15);
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+
+        /* Form Controls */
         .form-group {
-            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
         .form-label {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #cbd5e1;
-            margin-bottom: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 1px;
+        }
+
+        .form-label span.highlight {
+            color: var(--primary);
+        }
+
+        .form-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-input-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            pointer-events: none;
         }
 
         .form-input, .form-select, .form-textarea {
             width: 100%;
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
-            padding: 14px 16px;
+            background: rgba(10, 11, 20, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px 16px 14px 44px;
             color: #ffffff;
-            font-size: 1rem;
+            font-size: 0.95rem;
+            font-weight: 500;
             font-family: inherit;
             outline: none;
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* If no icon */
+        .no-icon {
+            padding-left: 16px;
         }
 
         .form-input:focus, .form-select:focus, .form-textarea:focus {
-            border-color: #8b5cf6;
-            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+            border-color: var(--primary);
+            box-shadow: 
+                inset 0 2px 4px rgba(0,0,0,0.3),
+                0 0 0 3px rgba(139, 92, 246, 0.25);
+            background-color: rgba(10, 11, 20, 0.9);
         }
 
-        /* Template Ucapan Cepat */
+        /* Chips for templates */
         .template-scroll {
             display: flex;
             gap: 8px;
             overflow-x: auto;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
+            padding: 4px 2px 8px 2px;
+            margin-bottom: 4px;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        .template-scroll::-webkit-scrollbar {
+            display: none; /* Safari & Chrome */
         }
 
         .template-chip {
-            background: rgba(139, 92, 246, 0.15);
-            border: 1px solid rgba(139, 92, 246, 0.3);
-            color: #d946ef;
-            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            padding: 8px 16px;
             border-radius: 20px;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
             white-space: nowrap;
             cursor: pointer;
@@ -112,92 +470,160 @@
         }
 
         .template-chip:hover {
-            background: rgba(139, 92, 246, 0.3);
+            background: rgba(139, 92, 246, 0.15);
+            border-color: rgba(139, 92, 246, 0.3);
             color: #ffffff;
+            transform: translateY(-1px);
         }
 
-        /* Pilihan Saweran Grid */
+        .template-chip:active {
+            transform: translateY(0);
+        }
+
+        /* Tip Buttons Preset Grid */
         .tip-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 12px;
+            gap: 10px;
         }
 
         .tip-btn {
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 14px;
-            padding: 16px 10px;
-            color: #cbd5e1;
-            font-weight: 700;
-            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 14px 10px;
+            color: var(--text-muted);
+            font-weight: 800;
+            font-size: 1.05rem;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tip-btn span.label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.35);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tip-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.12);
         }
 
         .tip-btn.selected {
-            background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
             color: #ffffff;
             border-color: transparent;
-            box-shadow: 0 10px 20px -5px rgba(217, 70, 239, 0.5);
+            box-shadow: 
+                0 10px 25px -5px rgba(217, 70, 239, 0.45),
+                0 0 15px rgba(139, 92, 246, 0.2);
             transform: translateY(-2px);
+        }
+
+        .tip-btn.selected span.label {
+            color: rgba(255, 255, 255, 0.7);
         }
 
         .custom-tip-container {
             display: none;
-            margin-top: 10px;
+            margin-top: 2px;
+            position: relative;
+            animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-tip-input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--primary);
+        }
+
+        .custom-tip-input {
+            padding-left: 44px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* Error / Minimum Warning Badge */
         .min-tip-badge {
-            font-size: 0.85rem;
-            color: #f43f5e;
-            margin-top: 6px;
-            display: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #fda4af;
             font-weight: 600;
-            background: rgba(244, 63, 94, 0.1);
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(244, 63, 94, 0.2);
+            background: rgba(239, 68, 68, 0.12);
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            display: none;
         }
 
+        /* Submit Button */
         .btn-submit {
             width: 100%;
-            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 100%);
             color: #ffffff;
             border: none;
-            border-radius: 14px;
+            border-radius: 16px;
             padding: 16px;
-            font-size: 1.1rem;
-            font-weight: 700;
+            font-size: 1.05rem;
+            font-weight: 800;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             text-transform: uppercase;
-            letter-spacing: 1px;
-            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.4);
-            margin-top: 10px;
+            letter-spacing: 1.5px;
+            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.45);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
 
         .btn-submit:hover:not(:disabled) {
             opacity: 0.95;
             transform: translateY(-1px);
+            box-shadow: 0 12px 28px -4px rgba(6, 182, 212, 0.6);
+        }
+
+        .btn-submit:active:not(:disabled) {
+            transform: translateY(0);
         }
 
         .btn-submit:disabled {
-            background: #334155;
-            color: #94a3b8;
+            background: #232838;
+            color: #64748b;
             cursor: not-allowed;
             box-shadow: none;
+            border: 1px solid rgba(255, 255, 255, 0.03);
         }
 
-        /* Overlay Status */
+        /* Status Full-Screen Overlay */
         .status-overlay {
             position: fixed;
             top: 0; left: 0;
             width: 100vw; height: 100vh;
-            background: rgba(11, 15, 25, 0.95);
-            backdrop-filter: blur(12px);
+            background: rgba(6, 7, 12, 0.97);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
             z-index: 1000;
             display: flex;
             flex-direction: column;
@@ -205,8 +631,8 @@
             align-items: center;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.4s ease;
-            padding: 30px;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 32px;
             text-align: center;
         }
 
@@ -216,125 +642,312 @@
         }
 
         .spinner {
-            width: 60px; height: 60px;
-            border: 5px solid rgba(255,255,255,0.1);
+            width: 64px; height: 64px;
+            border: 5px solid rgba(139, 92, 246, 0.1);
             border-radius: 50%;
-            border-top-color: #d946ef;
-            animation: spin 1s ease-in-out infinite;
+            border-top-color: var(--secondary);
+            border-right-color: var(--primary);
+            animation: spin 0.8s linear infinite;
             margin-bottom: 25px;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
         }
 
         @keyframes spin { to { transform: rotate(360deg); } }
 
+        /* Icon State on Overlay */
+        .overlay-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .overlay-icon.success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 2px solid var(--success);
+            color: var(--success);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .overlay-icon.danger {
+            background: rgba(239, 68, 68, 0.15);
+            border: 2px solid var(--danger);
+            color: var(--danger);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);
+        }
+
         .status-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 10px;
-            color: #f8fafc;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #ffffff;
+            letter-spacing: 0.5px;
         }
 
         .status-desc {
-            color: #94a3b8;
-            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-size: 0.98rem;
             max-width: 320px;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         .btn-close-overlay {
-            margin-top: 25px;
-            background: #334155;
-            color: #f8fafc;
-            border: none;
-            border-radius: 10px;
-            padding: 10px 20px;
-            font-weight: 600;
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-weight: 700;
+            font-size: 0.9rem;
             cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-close-overlay:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Access Denied Shield View */
+        .block-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: #06070a;
+            background-image: 
+                radial-gradient(at 50% 10%, rgba(239, 68, 68, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(139, 92, 246, 0.05) 0px, transparent 50%);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 32px;
+            text-align: center;
+            display: none; /* Controlled by JS */
+        }
+
+        .shield-icon {
+            width: 90px;
+            height: 90px;
+            border-radius: 24px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--danger);
+            margin-bottom: 25px;
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 0.3); }
+            50% { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 40px rgba(239, 68, 68, 0.4); }
+        }
+
+        .block-title {
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: #ffffff;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .block-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 340px;
+            line-height: 1.6;
         }
     </style>
 </head>
 <body>
 
-    <div class="header-title">REQUEST VIDEOTRON</div>
-    <div class="header-subtitle">Kirim ucapan, foto, atau video eksklusif langsung ke panggung utama</div>
-
-    <div class="glass-card">
-        <!-- Pemilihan Ruangan -->
-        <div class="form-group">
-            <label class="form-label">Ruangan / Meja Aktif</label>
-            <select id="select-room" class="form-select">
-                <option value="">Memuat Ruangan...</option>
-            </select>
+    <div class="container" id="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                <span>Sistem Saweran VIP</span>
+            </div>
+            <h1 class="header-title">Videotron Stage</h1>
+            <p class="header-subtitle">Salurkan kemeriahan malam Anda ke layar panggung utama</p>
         </div>
 
-        <!-- Nama Pengirim -->
-        <div class="form-group">
-            <label class="form-label">Nama Pengirim (Tampil di Layar)</label>
-            <input type="text" id="input-name" class="form-input" placeholder="Contoh: Sultan VIP / Kak Budi" maxlength="25">
+        <!-- 1. LIVE LED PREVIEW SCREEN MOCKUP -->
+        <div class="preview-box">
+            <div class="preview-inner">
+                <!-- RECORDING INDICATOR -->
+                <div class="preview-led-indicator">
+                    <div class="preview-led-dot"></div>
+                    <span>Live Preview</span>
+                </div>
+                
+                <!-- WATERMARK -->
+                <span class="preview-watermark">VIP VIDEOTRON</span>
+
+                <!-- PREVIEW DISPLAY LAYER -->
+                <div class="preview-content" id="preview-display">
+                    <!-- Dynamic mockup preview content will load here -->
+                </div>
+            </div>
         </div>
 
-        <!-- Tipe Media -->
-        <div class="form-group">
-            <label class="form-label">Tipe Request Media</label>
-            <select id="select-media-type" class="form-select" onchange="handleMediaTypeChange()">
-                <option value="RUNNING_TEXT" id="opt-running">REQUEST RUNNING TEXT</option>
-                <option value="VIDEOTRON_TEXT" id="opt-text" selected>REQUEST VIDEOTRON TEXT</option>
-                <option value="IMAGE" id="opt-image">VIDEOTRON IMAGE</option>
-                <option value="VIDEO" id="opt-video">VIDEOTRON VIDEO</option>
-            </select>
-        </div>
-
-        <!-- Input Tautan Media -->
-        <div class="form-group" id="media-url-group" style="display: none;">
-            <label class="form-label">Tautan / URL Media (JPG/PNG/MP4)</label>
-            <input type="url" id="input-media-url" class="form-input" placeholder="https://contoh.com/gambar.jpg">
-        </div>
-
-        <!-- Template Ucapan Cepat -->
-        <div class="form-group">
-            <label class="form-label">
-<span>Kata-Kata Ucapan</span>
-<span style="font-size:0.75rem; color:#8b5cf6; text-transform:none;">Pilih Cepat 👇</span>
-</label>
-            
-            <div id="template-container" class="template-scroll custom-scrollbar">
-                <!-- Chip template dimuat dinamis dari API -->
+        <!-- 2. MAIN REQUEST FORM -->
+        <div class="glass-card">
+            <!-- Room Lock Badge (Secured via Room Token) -->
+            <div class="room-lock-badge">
+                <div class="room-lock-info">
+                    <div class="room-lock-dot"></div>
+                    <div>
+                        <div class="room-lock-title">Identitas Ruangan</div>
+                        <div class="room-lock-value" id="room-lock-name">Memverifikasi...</div>
+                    </div>
+                </div>
+                <div class="room-lock-secured">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Terkunci QR</span>
+                </div>
             </div>
 
-            <textarea id="input-message" class="form-textarea" rows="3" placeholder="Tulis ucapan selamat atau pesan meriah di sini..."></textarea>
-        </div>
-
-        <!-- Pemilihan Saweran -->
-        <div class="form-group">
-            <label class="form-label">Nominal Saweran (Ditambahkan ke Tagihan)</label>
-            <div class="tip-grid">
-                <button type="button" class="tip-btn" data-val="50000" onclick="selectTipPreset(50000)">Rp 50.000</button>
-                <button type="button" class="tip-btn selected" data-val="100000" onclick="selectTipPreset(100000)">Rp 100.000</button>
-                <button type="button" class="tip-btn" data-val="150000" onclick="selectTipPreset(150000)">Rp 150.000</button>
-                <button type="button" class="tip-btn" data-val="300000" onclick="selectTipPreset(300000)">Rp 300.000</button>
-                <button type="button" class="tip-btn" style="grid-column: span 2;" onclick="toggleCustomTip()">Custom Tip Suka-Suka</button>
+            <!-- Nama Pengirim -->
+            <div class="form-group">
+                <label class="form-label">Nama Pengirim <span class="highlight">(Tampil di Layar)</span></label>
+                <div class="form-input-wrapper">
+                    <div class="form-input-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    </div>
+                    <input type="text" id="input-name" class="form-input" placeholder="Nama Anda (Misal: Sultan Room 88)" maxlength="25" oninput="updatePreview()">
+                </div>
             </div>
 
-            <div id="custom-tip-container" class="custom-tip-container">
-                <input type="number" id="input-custom-tip" class="form-input" placeholder="Masukkan nominal mandiri (Misal: 888888)" oninput="validateCustomTip()">
+            <!-- Tipe Media -->
+            <div class="form-group">
+                <label class="form-label">Tipe Tayangan Media</label>
+                <div class="form-input-wrapper">
+                    <div class="form-input-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+                    </div>
+                    <select id="select-media-type" class="form-select" onchange="handleMediaTypeChange()">
+                        <option value="RUNNING_TEXT" id="opt-running">Running Text</option>
+                        <option value="VIDEOTRON_TEXT" id="opt-text" selected>Videotron Text Overlay</option>
+                        <option value="IMAGE" id="opt-image">Videotron Gambar (JPG/PNG)</option>
+                        <option value="VIDEO" id="opt-video">Videotron Klip Video (MP4)</option>
+                    </select>
+                </div>
             </div>
-            <div id="min-tip-badge" class="min-tip-badge">Nominal minimum saweran untuk tipe ini adalah Rp 50.000</div>
-        </div>
 
-        <button type="button" id="btn-submit" class="btn-submit" onclick="submitRequest()">Kirim Permintaan</button>
+            <!-- Input Tautan Media -->
+            <div class="form-group" id="media-url-group" style="display: none;">
+                <label class="form-label">Tautan / URL Media <span class="highlight">(Resolusi Tinggi)</span></label>
+                <div class="form-input-wrapper">
+                    <div class="form-input-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    </div>
+                    <input type="url" id="input-media-url" class="form-input" placeholder="https://domain.com/foto.jpg" oninput="updatePreview()">
+                </div>
+            </div>
+
+            <!-- Kata-Kata Ucapan -->
+            <div class="form-group">
+                <div class="form-label">
+                    <span>Kata-Kata Ucapan</span>
+                    <span style="font-size: 0.72rem; color: var(--secondary);">Ketuk Templat Cepat 👇</span>
+                </div>
+                
+                <div id="template-container" class="template-scroll">
+                    <!-- Loaded dynamically -->
+                </div>
+
+                <div class="form-input-wrapper">
+                    <textarea id="input-message" class="form-textarea no-icon" rows="3" placeholder="Tulis pesan ucapan Anda..." oninput="updatePreview()"></textarea>
+                </div>
+            </div>
+
+            <!-- Nominal Saweran -->
+            <div class="form-group">
+                <label class="form-label">Nilai Saweran <span class="highlight">(Tambahkan ke Tagihan)</span></label>
+                <div class="tip-grid">
+                    <button type="button" class="tip-btn" id="btn-tip-50k" onclick="selectTipPreset(50000)">
+                        <span>Rp 50.000</span>
+                        <span class="label">Running</span>
+                    </button>
+                    <button type="button" class="tip-btn selected" id="btn-tip-100k" onclick="selectTipPreset(100000)">
+                        <span>Rp 100.000</span>
+                        <span class="label">Text VIP</span>
+                    </button>
+                    <button type="button" class="tip-btn" id="btn-tip-150k" onclick="selectTipPreset(150000)">
+                        <span>Rp 150.000</span>
+                        <span class="label">Gambar</span>
+                    </button>
+                    <button type="button" class="tip-btn" id="btn-tip-300k" onclick="selectTipPreset(300000)">
+                        <span>Rp 300.000</span>
+                        <span class="label">Video</span>
+                    </button>
+                    <button type="button" class="tip-btn" style="grid-column: span 2; padding: 12px;" onclick="toggleCustomTip()">
+                        <span>Nominal Kustom Suka-Suka</span>
+                    </button>
+                </div>
+
+                <!-- Custom Tip Input -->
+                <div id="custom-tip-container" class="custom-tip-container">
+                    <div class="custom-tip-input-icon">Rp</div>
+                    <input type="text" id="input-custom-tip" class="form-input custom-tip-input" placeholder="Masukkan nilai (Misal: 500.000)" oninput="handleCustomTipInput()">
+                </div>
+                
+                <!-- Minimum alert badge -->
+                <div id="min-tip-badge" class="min-tip-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span id="min-tip-text-content">Nominal di bawah batas minimal.</span>
+                </div>
+            </div>
+
+            <!-- Submit Action -->
+            <button type="button" id="btn-submit" class="btn-submit" onclick="submitRequest()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                <span>Kirim Saweran</span>
+            </button>
+        </div>
     </div>
 
-    <!-- Overlay Antrean -->
+    <!-- FULL SCREEN STATUS OVERLAY -->
     <div id="status-overlay" class="status-overlay">
         <div id="status-spinner" class="spinner"></div>
+        
+        <!-- Status Icons -->
+        <div id="icon-success" class="overlay-icon success">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div id="icon-danger" class="overlay-icon danger">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </div>
+
         <div id="status-title" class="status-title">Memproses...</div>
-        <div id="status-desc" class="status-desc">Mohon tunggu sebentar.</div>
-        <button type="button" id="btn-close-overlay" class="btn-close-overlay" style="display:none;" onclick="closeOverlay()">Kembali</button>
+        <div id="status-desc" class="status-desc">Mohon tunggu sebentar, permintaan sedang diproses.</div>
+        <button type="button" id="btn-close-overlay" class="btn-close-overlay" style="display:none;" onclick="closeOverlay()">Tutup Halaman</button>
+    </div>
+
+    <!-- ACCESS DENIED FULL BLOCK SCREEN -->
+    <div id="block-screen" class="block-screen">
+        <div class="shield-icon">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <h2 class="block-title">Akses Tidak Dikenal</h2>
+        <p class="block-desc">Demi keamanan transaksi, portal saweran videotron hanya dapat diakses dengan memindai Kode QR resmi yang terpasang langsung di dalam ruangan meja karaoke Anda.</p>
     </div>
 
     <script>
         const socket = io();
         
-        // Peta batas minimal dinamis per tipe media
+        // Configuration
         let minTipsMap = {
             RUNNING_TEXT: 50000,
             VIDEOTRON_TEXT: 100000,
@@ -342,98 +955,166 @@
             VIDEO: 300000
         };
 
-        let currentMinTip = 100000; // Standar awal mengikuti VIDEOTRON_TEXT
+        let currentMinTip = 100000;
         let selectedTipValue = 100000;
         let isCustomTipActive = false;
         let currentRequestId = null;
 
-        async function fetchConfig() {
+        // Security variables
+        let matchedRoom = null;
+        let activeRoomToken = '';
+
+        // Read query parameters
+        function getQueryParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                roomToken: params.get('roomToken') || params.get('token') || '',
+                roomId: params.get('roomId') || params.get('room') || ''
+            };
+        }
+
+        // Auto formatting currency helper (input 500000 -> 500.000)
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        function parseFormattedNumber(str) {
+            return parseInt(str.replace(/\./g, ''), 10) || 0;
+        }
+
+        async function initPage() {
+            const queryParams = getQueryParams();
+            activeRoomToken = queryParams.roomToken;
+            
             try {
+                // Fetch settings, templates & active rooms
                 const res = await fetch('/api/tv/videotron-config');
                 const data = await res.json();
                 
                 if (data.minTips) {
                     minTipsMap = data.minTips;
-                    // Format label pilihan dengan angka minimum yang akurat
-                    document.getElementById('opt-running').innerText = `REQUEST RUNNING TEXT (Min. Rp ${minTipsMap.RUNNING_TEXT.toLocaleString('id-ID')})`;
-                    document.getElementById('opt-text').innerText = `REQUEST VIDEOTRON TEXT (Min. Rp ${minTipsMap.VIDEOTRON_TEXT.toLocaleString('id-ID')})`;
-                    document.getElementById('opt-image').innerText = `VIDEOTRON IMAGE (Min. Rp ${minTipsMap.IMAGE.toLocaleString('id-ID')})`;
-                    document.getElementById('opt-video').innerText = `VIDEOTRON VIDEO (Min. Rp ${minTipsMap.VIDEO.toLocaleString('id-ID')})`;
+                    // Format preset button descriptions
+                    document.querySelector('#btn-tip-50k .label').innerText = `Min. Rp ${formatNumber(minTipsMap.RUNNING_TEXT)}`;
+                    document.querySelector('#btn-tip-100k .label').innerText = `Min. Rp ${formatNumber(minTipsMap.VIDEOTRON_TEXT)}`;
+                    document.querySelector('#btn-tip-150k .label').innerText = `Min. Rp ${formatNumber(minTipsMap.IMAGE)}`;
+                    document.querySelector('#btn-tip-300k .label').innerText = `Min. Rp ${formatNumber(minTipsMap.VIDEO)}`;
                 }
 
-                // Render daftar template ucapan cepat
+                // Render Quick Preset template chips
                 const tplContainer = document.getElementById('template-container');
                 tplContainer.innerHTML = '';
                 if (data.templates && data.templates.length > 0) {
                     data.templates.forEach(tpl => {
-                        const chip = document.createElement('span');
+                        const chip = document.createElement('div');
                         chip.className = 'template-chip';
-                        chip.innerText = tpl.length > 32 ? tpl.substring(0, 30) + '...' : tpl;
+                        chip.innerText = tpl.length > 25 ? tpl.substring(0, 23) + '...' : tpl;
                         chip.title = tpl;
-                        chip.onclick = () => applyTemplate(tpl);
+                        chip.onclick = () => {
+                            applyTemplate(tpl);
+                        };
                         tplContainer.appendChild(chip);
                     });
                 } else {
-                    tplContainer.innerHTML = '<span class="template-chip" onclick="applyTemplate(\'Selamat bersenang-senang semuanya!\')">Selamat bersenang-senang!</span>';
+                    tplContainer.innerHTML = '<div class="template-chip" onclick="applyTemplate(\'Selamat bersenang-senang semuanya! 🎉\')">Selamat bersenang-senang! 🎉</div>';
                 }
 
-                // Populasi Dropdown Ruangan
-                const selectRoom = document.getElementById('select-room');
-                selectRoom.innerHTML = '';
-                if (data.activeRooms && data.activeRooms.length > 0) {
-                    data.activeRooms.forEach(room => {
-                        const opt = document.createElement('option');
-                        opt.value = room.id;
-                        opt.textContent = `${room.name} (${room.type})`;
-                        selectRoom.appendChild(opt);
-                    });
-                } else {
-                    selectRoom.innerHTML = '<option value="ROOM_VIP_1">Ruangan VIP-01</option>';
+                // SECURITY CHECK: Verify roomToken or sequential roomId
+                let roomsList = data.activeRooms || [];
+                
+                if (activeRoomToken) {
+                    // Try to match active room token
+                    matchedRoom = roomsList.find(r => r.token === activeRoomToken);
+                } else if (queryParams.roomId) {
+                    // Fallback to sequential ID if token-based security is bypassed in config or luring network
+                    matchedRoom = roomsList.find(r => r.id === queryParams.roomId);
                 }
 
-                // Otomatis pilih ruangan berdasarkan kueri URL
-                const params = new URLSearchParams(window.location.search);
-                const queryRoom = params.get('roomId') || params.get('room');
-                if (queryRoom) {
-                    selectRoom.value = queryRoom;
-                    selectRoom.disabled = true;
-                    selectRoom.style.opacity = '0.7';
-                    
-                    const labelDiv = selectRoom.previousElementSibling;
-                    if (labelDiv) {
-                        labelDiv.innerHTML = `<span>Ruangan / Meja Aktif</span><span style="color:#10b981; font-size:0.75rem; text-transform:none;">🔒 Terkunci via QR</span>`;
-                    }
+                // Block access if no match found
+                if (!matchedRoom) {
+                    document.getElementById('block-screen').style.display = 'flex';
+                    document.getElementById('app-container').style.display = 'none';
+                    return;
                 }
 
-                // Terapkan batas minimum awal
+                // Populate Lock Badge
+                document.getElementById('room-lock-name').innerText = `${matchedRoom.name} (${matchedRoom.type})`;
+                
+                // Set default name from storage
+                const savedName = localStorage.getItem('GUEST_PERSISTENT_NAME');
+                if (savedName) document.getElementById('input-name').value = savedName;
+                else document.getElementById('input-name').value = 'Tamu ' + matchedRoom.name;
+
+                // Set default messaging
+                document.getElementById('input-message').value = "Selamat berkaraoke! Semoga malam Anda penuh keseruan! 🎤🎉";
+
+                // Initialize media types & preview
                 handleMediaTypeChange();
 
             } catch (err) {
-                console.error("Gagal memuat konfigurasi:", err);
+                console.error("Gagal melakukan verifikasi inisialisasi:", err);
+                document.getElementById('block-screen').style.display = 'flex';
+                document.getElementById('app-container').style.display = 'none';
             }
-        }
-
-        function loadSession() {
-            const savedName = localStorage.getItem('GUEST_PERSISTENT_NAME');
-            if (savedName) document.getElementById('input-name').value = savedName;
         }
 
         function applyTemplate(textString) {
             const txtArea = document.getElementById('input-message');
             txtArea.value = textString;
-            // Fokuskan kursor ke akhir pesan
             txtArea.focus();
+            updatePreview();
+        }
+
+        // LIVE PREVIEW MOCKUP RENDERER
+        function updatePreview() {
+            const type = document.getElementById('select-media-type').value;
+            const senderName = document.getElementById('input-name').value.trim() || 'Sultan VIP';
+            const messageText = document.getElementById('input-message').value.trim() || 'Tulis pesan ucapan Anda...';
+            const mediaUrl = document.getElementById('input-media-url').value.trim();
+            const previewDisplay = document.getElementById('preview-display');
+
+            previewDisplay.innerHTML = '';
+
+            if (type === 'VIDEOTRON_TEXT') {
+                previewDisplay.innerHTML = `
+                    <div class="preview-text-wrapper">
+                        <div class="preview-sender">🌟 ${senderName} 🌟</div>
+                        <div class="preview-msg">"${messageText}"</div>
+                    </div>
+                `;
+            } else if (type === 'RUNNING_TEXT') {
+                previewDisplay.innerHTML = `
+                    <div class="preview-running-wrapper">
+                        <div class="preview-running-text">📣 ${senderName}: &nbsp;&nbsp; ${messageText} &nbsp;&nbsp; • &nbsp;&nbsp; Selamat Bersenang-senang! 🎤🎶</div>
+                    </div>
+                `;
+            } else if (type === 'IMAGE') {
+                const bgUrl = mediaUrl || 'https://picsum.photos/1200/800';
+                previewDisplay.innerHTML = `
+                    <div class="preview-media-frame" style="background-image: url('${bgUrl}')">
+                        <div class="preview-media-label">🖼️ Tampilan Gambar Pengirim</div>
+                    </div>
+                `;
+            } else if (type === 'VIDEO') {
+                previewDisplay.innerHTML = `
+                    <div class="preview-media-frame" style="background: #111;">
+                        <div class="preview-play-btn">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        </div>
+                        <div class="preview-media-label">🎬 Pemutaran Klip Video Pengirim</div>
+                    </div>
+                `;
+            }
         }
 
         function handleMediaTypeChange() {
             const type = document.getElementById('select-media-type').value;
             const urlGroup = document.getElementById('media-url-group');
             
-            // Setel ambang minimal spesifik sesuai media
+            // Set dynamic minimum tip threshold
             currentMinTip = minTipsMap[type] || 50000;
-            document.getElementById('min-tip-badge').innerText = `Nominal minimum saweran untuk tayangan ini adalah Rp ${currentMinTip.toLocaleString('id-ID')}`;
+            document.getElementById('min-tip-text-content').innerText = `Ambang saweran minimum untuk tayangan ini adalah Rp ${formatNumber(currentMinTip)}`;
 
-            // Tampilkan atau sembunyikan input tautan media
+            // Toggle URL Input field
             if (type === 'IMAGE' || type === 'VIDEO') {
                 urlGroup.style.display = 'block';
                 if (!document.getElementById('input-media-url').value) {
@@ -445,20 +1126,22 @@
                 urlGroup.style.display = 'none';
             }
 
-            // Validasi ulang nominal terpilih terhadap batas minimal baru
-            if (isCustomTipActive) {
-                validateCustomTip();
-            } else {
-                // Jika nominal tombol saat ini di bawah batas minimal baru, sesuaikan ke opsi yang memenuhi
-                if (selectedTipValue < currentMinTip) {
-                    // Cari prasetel terdekat yang valid atau gunakan nilai minimal itu sendiri
-                    selectTipPreset(currentMinTip >= 300000 ? 300000 : currentMinTip >= 150000 ? 150000 : currentMinTip >= 100000 ? 100000 : 50000);
-                } else {
-                    // Cukup perbarui validasi badge
-                    document.getElementById('min-tip-badge').style.display = 'none';
-                    document.getElementById('btn-submit').disabled = false;
-                }
+            // Highlight selected visual preset buttons
+            document.querySelectorAll('.tip-btn').forEach(btn => btn.classList.remove('selected'));
+            isCustomTipActive = false;
+            document.getElementById('custom-tip-container').style.display = 'none';
+
+            if (type === 'RUNNING_TEXT') {
+                selectTipPreset(50000);
+            } else if (type === 'VIDEOTRON_TEXT') {
+                selectTipPreset(100000);
+            } else if (type === 'IMAGE') {
+                selectTipPreset(150000);
+            } else if (type === 'VIDEO') {
+                selectTipPreset(300000);
             }
+
+            updatePreview();
         }
 
         function selectTipPreset(val) {
@@ -470,37 +1153,64 @@
             const submitBtn = document.getElementById('btn-submit');
 
             if (val < currentMinTip) {
-                badge.style.display = 'block';
+                badge.style.display = 'flex';
                 submitBtn.disabled = true;
             } else {
                 badge.style.display = 'none';
                 submitBtn.disabled = false;
             }
 
-            document.querySelectorAll('.tip-btn').forEach(btn => {
-                if (parseInt(btn.getAttribute('data-val')) === val) btn.classList.add('selected');
-                else btn.classList.remove('selected');
+            // Remove selected from presets and set new active
+            document.querySelectorAll('.tip-grid .tip-btn').forEach(btn => {
+                btn.classList.remove('selected');
             });
+
+            // Map standard buttons
+            if (val === 50000) document.getElementById('btn-tip-50k').classList.add('selected');
+            else if (val === 100000) document.getElementById('btn-tip-100k').classList.add('selected');
+            else if (val === 150000) document.getElementById('btn-tip-150k').classList.add('selected');
+            else if (val === 300000) document.getElementById('btn-tip-300k').classList.add('selected');
         }
 
         function toggleCustomTip() {
             isCustomTipActive = true;
-            document.querySelectorAll('.tip-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelectorAll('.tip-grid .tip-btn').forEach(btn => btn.classList.remove('selected'));
             event.currentTarget.classList.add('selected');
-            document.getElementById('custom-tip-container').style.display = 'block';
+            
+            const customContainer = document.getElementById('custom-tip-container');
+            customContainer.style.display = 'block';
+            
+            const input = document.getElementById('input-custom-tip');
+            input.value = formatNumber(currentMinTip);
+            selectedTipValue = currentMinTip;
+            input.focus();
+            
+            validateCustomTip();
+        }
+
+        function handleCustomTipInput() {
+            const input = document.getElementById('input-custom-tip');
+            
+            // Clean value from non-numeric chars
+            let cleanVal = input.value.replace(/\D/g, '');
+            if (!cleanVal) cleanVal = '0';
+            
+            const numericVal = parseInt(cleanVal, 10);
+            
+            // Display with format
+            input.value = formatNumber(numericVal);
+            
+            selectedTipValue = numericVal;
             validateCustomTip();
         }
 
         function validateCustomTip() {
             if (!isCustomTipActive) return;
-            const customVal = parseInt(document.getElementById('input-custom-tip').value, 10) || 0;
-            selectedTipValue = customVal;
-
             const badge = document.getElementById('min-tip-badge');
             const submitBtn = document.getElementById('btn-submit');
 
-            if (customVal < currentMinTip) {
-                badge.style.display = 'block';
+            if (selectedTipValue < currentMinTip) {
+                badge.style.display = 'flex';
                 submitBtn.disabled = true;
             } else {
                 badge.style.display = 'none';
@@ -508,11 +1218,30 @@
             }
         }
 
-        function showStatusOverlay(title, desc, hideSpinner = false, showCloseBtn = false) {
+        // STATE STATUS OVERLAYS
+        function showStatusOverlay(title, desc, state = 'loading', showCloseBtn = false) {
             const overlay = document.getElementById('status-overlay');
+            const spinner = document.getElementById('status-spinner');
+            const iconSuccess = document.getElementById('icon-success');
+            const iconDanger = document.getElementById('icon-danger');
+
+            // Set content
             document.getElementById('status-title').innerText = title;
             document.getElementById('status-desc').innerText = desc;
-            document.getElementById('status-spinner').style.display = hideSpinner ? 'none' : 'block';
+
+            // Reset states
+            spinner.style.display = 'none';
+            iconSuccess.style.display = 'none';
+            iconDanger.style.display = 'none';
+
+            if (state === 'loading') {
+                spinner.style.display = 'block';
+            } else if (state === 'success') {
+                iconSuccess.style.display = 'flex';
+            } else if (state === 'danger') {
+                iconDanger.style.display = 'flex';
+            }
+
             document.getElementById('btn-close-overlay').style.display = showCloseBtn ? 'inline-block' : 'none';
             overlay.classList.add('active');
         }
@@ -521,22 +1250,26 @@
             document.getElementById('status-overlay').classList.remove('active');
         }
 
+        // FORM SUBMISSION
         function submitRequest() {
-            const roomId = document.getElementById('select-room').value;
-            const guestName = document.getElementById('input-name').value.trim() || 'Tamu Spesial';
+            if (!matchedRoom) return;
+
+            const guestName = document.getElementById('input-name').value.trim() || 'Tamu ' + matchedRoom.name;
             const mediaType = document.getElementById('select-media-type').value;
             const message = document.getElementById('input-message').value.trim();
             const mediaUrl = document.getElementById('input-media-url').value.trim();
 
             if (selectedTipValue < currentMinTip) {
-                alert(`Nominal saweran untuk tipe ini di bawah batas minimal Rp ${currentMinTip.toLocaleString('id-ID')}`);
+                alert(`Nominal saweran untuk tipe ini di bawah batas minimal Rp ${formatNumber(currentMinTip)}`);
                 return;
             }
 
+            // Save persistent name
             localStorage.setItem('GUEST_PERSISTENT_NAME', guestName);
 
             const payload = {
-                roomId,
+                roomId: matchedRoom.id,
+                roomToken: activeRoomToken, // SENDING ACTIVE TOKEN FOR SECURE CHECK
                 guestName,
                 mediaType,
                 message,
@@ -544,47 +1277,60 @@
                 tipAmount: selectedTipValue
             };
 
-            showStatusOverlay("Mengirim Permintaan...", "Mengirim data pengajuan saweran ke antrean Operator Videotron.");
+            showStatusOverlay("Mengirim Saweran...", "Permintaan Anda sedang dikirimkan secara aman ke antrean VJ/Operator panggung.", "loading");
+            
             socket.emit('SUBMIT_VIDEOTRON_REQUEST', payload);
         }
 
+        // SOCKET LISTENERS
         socket.on('VIDEOTRON_REQUEST_QUEUED', (res) => {
             currentRequestId = res.id;
             showStatusOverlay(
                 "Menunggu Persetujuan", 
-                "Permintaan Anda terkirim. Menunggu Operator menyetujui penayangan dan memasukkan tagihan ke meja Anda.", 
-                false
+                "Saweran berhasil masuk antrean. Operator videotron akan segera meninjau visual sebelum diudarakan secara megah!", 
+                "loading"
             );
         });
 
         socket.on('CMD_VIDEOTRON_BROADCAST', (data) => {
             if (currentRequestId && data.id === currentRequestId) {
                 showStatusOverlay(
-                    "Siaran Disetujui! 🎉", 
-                    "Biaya sukses dicatat ke tagihan kamar. Pesan Anda sedang ditayangkan secara megah di Videotron utama!", 
-                    true, 
+                    "Siaran Sukses! 🎉", 
+                    `Luar biasa! Ucapan Anda telah mengudara secara megah di layar utama. Biaya sebesar Rp ${formatNumber(selectedTipValue)} ditambahkan ke bill meja Anda. Terima kasih!`, 
+                    "success", 
                     true
                 );
                 currentRequestId = null;
                 document.getElementById('input-message').value = "";
+                updatePreview();
             }
         });
 
         socket.on('VIDEOTRON_REQUEST_REJECTED', (data) => {
             if (currentRequestId && data.id === currentRequestId) {
                 showStatusOverlay(
-                    "Siaran Dibatalkan", 
-                    "Operator membatalkan penyiaran media Anda. Tidak ada biaya yang ditambahkan ke tagihan meja.", 
-                    true, 
+                    "Siaran Ditolak", 
+                    "Maaf, operator membatalkan permintaan tayangan Anda. Tagihan meja Anda tetap aman dan tidak dikenai biaya saweran.", 
+                    "danger", 
                     true
                 );
                 currentRequestId = null;
             }
         });
 
+        // Error socket validation handler
+        socket.on('VIDEOTRON_REQUEST_ERROR', (data) => {
+            showStatusOverlay(
+                "Akses Ditolak 🚫", 
+                data.error || "Terjadi kegagalan autentikasi transaksi ruangan.", 
+                "danger", 
+                true
+            );
+            currentRequestId = null;
+        });
+
         window.onload = () => {
-            fetchConfig();
-            loadSession();
+            initPage();
         };
     </script>
 </body>

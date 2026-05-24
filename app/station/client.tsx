@@ -194,9 +194,10 @@ export default function StationClient({
                 setIsOrderOpen(false);
                 setSelectedRoomId(null);
                 
-                setTimeout(() => {
-                    router.refresh();
-                }, 1000);
+                setTimeout(async () => {
+                    await signOut({ redirect: false });
+                    window.location.href = "/station/login";
+                }, 1500);
             } catch (e: any) {
                 console.error("Order Submission Error:", e);
                 showNotification("Order Failed", e.message || "Could not process order.", "error");

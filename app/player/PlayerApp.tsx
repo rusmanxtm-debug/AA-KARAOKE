@@ -22,7 +22,8 @@ export default function PlayerApp({ rooms, settings, detectedIp }: { rooms: any[
     }, []);
 
     const loadRoomData = async (roomId: string) => {
-        setLoading(true);
+        // Only show loading screen if we don't have data yet
+        if (!roomData) setLoading(true);
         try {
             const res = await getRoomSession(roomId);
             if (!res.error && res.room) {
@@ -38,6 +39,46 @@ export default function PlayerApp({ rooms, settings, detectedIp }: { rooms: any[
             setLoading(false);
         }
     };
+
+    // Listen to real-time events to refresh session data on check-in/checkout
+    useEffect(() => {
+        if (!selectedRoomId) return;
+
+        let socket: any = null;
+        const initSocket = async () => {
+            const { io } = await import("socket.io-client");
+            const socketUrl = `http://${window.location.hostname}`;
+            socket = io(socketUrl);
+
+            // Refresh room data when session starts or ends
+            socket.on("session-start", (data: any) => {
+                if (data.roomId === selectedRoomId) {
+                    loadRoomData(selectedRoomId);
+                }
+            });
+            socket.on("session-end", (data: any) => {
+                if (data.roomId === selectedRoomId) {
+                    loadRoomData(selectedRoomId);
+                }
+            });
+            socket.on("session-updated", (data: any) => {
+                if (data.roomId === selectedRoomId) {
+                    loadRoomData(selectedRoomId);
+                }
+            });
+        };
+        initSocket();
+
+        // Safety poll every 30 seconds
+        const fallback = setInterval(() => {
+            loadRoomData(selectedRoomId);
+        }, 30000);
+
+        return () => {
+            if (socket) socket.disconnect();
+            clearInterval(fallback);
+        };
+    }, [selectedRoomId]);
 
     const handleSelectRoom = (roomId: string) => {
         localStorage.setItem("aa_karwin_tv_room", roomId);

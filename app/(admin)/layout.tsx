@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Music, BarChart3, Users, Settings, LogOut as LogOutIcon, Shield, Coffee, Home, Printer, Package, ShoppingCart, Tag, FileText, Clock, Layers, Lock, Mail, Smartphone, Building2, Mic2 } from "lucide-react";
+import { LayoutDashboard, Music, BarChart3, Users, Settings, LogOut as LogOutIcon, Shield, Coffee, Home, Printer, Package, ShoppingCart, Tag, FileText, Clock, Layers, Lock, Mail, Smartphone, Building2, Mic2, AlertTriangle } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/lib/i18n/LanguageContext"; // Added
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher"; // Added
@@ -56,6 +56,7 @@ export default function AdminLayout({
                     <NavItem href="/admin/pemandu-lagu" icon={<Mic2 size={20} />} label="Pemandu Lagu" active={pathname?.startsWith("/admin/pemandu-lagu")} />
                     <NavItem href="/admin/videotron" icon={<Smartphone size={20} />} label="Videotron Config" active={pathname?.startsWith("/admin/videotron")} />
                     <NavItem href="/admin/purchasing" icon={<ShoppingCart size={20} />} label={t('sidebar.purchasing')} active={pathname?.startsWith("/admin/purchasing")} />
+                    <NavItem href="/admin/piutang" icon={<AlertTriangle size={20} />} label="Manajemen Piutang" active={pathname?.startsWith("/admin/piutang")} />
                     <NavItem href="/admin/printers" icon={<Printer size={20} />} label="Print Config" active={pathname?.startsWith("/admin/printers")} />
                     <NavItem href="/admin/reports" icon={<BarChart3 size={20} />} label={t('sidebar.reports')} active={pathname?.startsWith("/admin/reports")} />
                     <NavItem href="/admin/users" icon={<Users size={20} />} label={t('sidebar.user_management')} active={pathname?.startsWith("/admin/users")} />

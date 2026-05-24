@@ -21,8 +21,9 @@ export default async function PrintShiftReport({ params }: { params: { id: strin
         total: acc.total + curr.total
     }), { subtotal: 0, service: 0, tax: 0, total: 0 });
 
-    // Calculate reconciliations using the calculated grand total of invoices (total payment transactions)
-    const expectedCash = shift.startCash + grandTotal.total + shift.cashIn - shift.cashOut;
+    // Calculate reconciliations using only CASH payments (not all payment methods)
+    const cashSales = paymentBreakdown['CASH'] || 0;
+    const expectedCash = shift.startCash + cashSales + shift.cashIn - shift.cashOut;
     const actualCash = shift.endCash || 0;
     const diff = actualCash - expectedCash;
 

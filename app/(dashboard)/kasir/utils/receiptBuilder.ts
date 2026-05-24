@@ -22,23 +22,23 @@ export const buildCheckoutReceipt = (
     const plItems = activeSession.pemanduAssignments?.map((a: any) => {
         const product = a.pemandu?.category?.relatedProduct;
         if (!product || a.isFree) return null;
-        
+
         const startT = activeSession.startTime ? new Date(activeSession.startTime).getTime() : currentTime;
         const billedHours = Math.ceil(Math.max(1, (currentTime - startT) / (1000 * 60 * 60)));
         const price = product.price || 0;
         const billingType = a.pemandu?.category?.billingType || 'PER_HOUR';
         const billedQty = billingType === 'PER_SESSION' ? 1 : billedHours;
-        
+
         return {
-            name: `${a.pemandu?.category?.name || 'PL'}`,
+            name: `${a.pemandu?.category?.name || 'PL'}${a.pemandu?.namaAlias ? ` - ${a.pemandu.namaAlias}` : ''}`,
             qty: billedQty,
             price: price,
             total: billedQty * price
         };
     }).filter(Boolean) || [];
 
-    const finalPayments = isSplitPayment 
-        ? splitPayments.filter(p => p.amount > 0) 
+    const finalPayments = isSplitPayment
+        ? splitPayments.filter(p => p.amount > 0)
         : [{ method: paymentMethod as string, amount: totalTenderedAmount, reference: paymentRef }];
 
     return {

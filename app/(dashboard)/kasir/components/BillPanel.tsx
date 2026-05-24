@@ -23,7 +23,6 @@ interface BillPanelProps {
     serviceRate: number;
     onCheckIn: () => void;
     onOrder: () => void;
-    onApplyPackage?: () => void;
     onExtend: () => void;
     onTransferRoom?: () => void;
     onPrintReceipt: () => void;
@@ -45,7 +44,6 @@ export default function BillPanel({
     serviceRate,
     onCheckIn,
     onOrder,
-    onApplyPackage,
     onExtend,
     onTransferRoom,
     onPrintReceipt,
@@ -144,13 +142,12 @@ export default function BillPanel({
                                 const isWarning = !isOvertime && timeLeftMs <= 10 * 60 * 1000;
 
                                 return (
-                                    <div className={`mt-3 px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 ${
-                                        isOvertime
+                                    <div className={`mt-3 px-3 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 ${isOvertime
                                             ? 'bg-red-500/15 text-red-400 border border-red-500/30 animate-pulse'
                                             : isWarning
                                                 ? 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 animate-pulse'
                                                 : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                    }`}>
+                                        }`}>
                                         {isOvertime ? (
                                             <><AlertTriangle size={14} /> OVERTIME +{timeStr}</>
                                         ) : isWarning ? (
@@ -273,7 +270,7 @@ export default function BillPanel({
                                         return activeSession.pemanduAssignments?.map((a: any, idx: number) => {
                                             const product = a.pemandu.category?.relatedProduct;
                                             if (!product) return null;
-                                            
+
                                             // Dynamic Quota check
                                             const isActuallyFree = (idx < totalFreePLQuota) || a.isFree;
 
@@ -281,12 +278,12 @@ export default function BillPanel({
                                             const startTime = new Date(activeSession.startTime).getTime();
                                             const billedHours = Math.ceil((currentTime - startTime) / (1000 * 60 * 60));
                                             const price = product.price || 0;
-                                            
+
                                             const category = a.pemandu?.category;
                                             const billingType = category?.billingType || 'PER_HOUR';
                                             const billedQty = billingType === 'PER_SESSION' ? 1 : billedHours;
                                             const displayPrice = isActuallyFree ? 0 : price;
-                                            
+
                                             return (
                                                 <div key={`pl-${idx}`} className={`flex items-center gap-3 text-sm p-3 rounded-lg border-l-2 ${isActuallyFree ? 'bg-green-600/10 border-green-500' : 'bg-violet-600/10 border-violet-500'}`}>
                                                     <div className="w-10 h-10 rounded-lg bg-black/20 border border-white/5 overflow-hidden flex-shrink-0">
@@ -299,10 +296,10 @@ export default function BillPanel({
                                                         )}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="text-white font-bold flex items-center gap-2 truncate">
-                                                            ... : {a.pemandu?.category?.name || 'PL'}
-                                                            {isActuallyFree && <span className="text-[9px] bg-green-500/20 text-green-400 px-1 py-0.5 rounded font-black uppercase">Free</span>}
-                                                        </div>
+                                                         <div className="text-white font-bold flex items-center gap-2 truncate">
+                                                             {a.pemandu?.category?.name || 'PL'}{a.pemandu?.namaAlias ? ` - ${a.pemandu.namaAlias}` : ''}
+                                                             {isActuallyFree && <span className="text-[9px] bg-green-500/20 text-green-400 px-1 py-0.5 rounded font-black uppercase">Free</span>}
+                                                         </div>
                                                         <div className="text-[10px] text-gray-500 font-mono">
                                                             x{billedQty}{billingType === 'PER_SESSION' ? 's' : 'j'} @ {displayPrice.toLocaleString('id-ID')}
                                                         </div>
@@ -322,25 +319,18 @@ export default function BillPanel({
                                         {Math.round(totals.service) > 0 && <div>Service Charge ({Math.round(serviceRate * 100)}%): Rp {totals.service.toLocaleString('id-ID')}</div>}
                                         {Math.round(totals.tax) > 0 && <div>PB1 / Tax ({Math.round(taxRate * 100)}%): Rp {totals.tax.toLocaleString('id-ID')}</div>}
                                     </div>
-                                )}
-
-                                <div className="flex justify-between items-end mb-4">
+                                )}                                <div className="flex justify-between items-end mb-4">
                                     <span className="text-gray-400">Total Due</span>
                                     <span className="text-3xl font-bold text-white">Rp {totals.grandTotal.toLocaleString('id-ID')}</span>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3 mb-4">
-                                    <button onClick={onOrder} className="py-3 bg-white/5 rounded-xl text-white hover:bg-white/10 flex items-center justify-center gap-2">
-                                        <Coffee size={18} /> Order
+                                <div className="space-y-2 mb-4">
+                                    <button onClick={onOrder} className="w-full py-3.5 bg-violet-600/20 hover:bg-violet-600 border border-violet-500/30 text-violet-300 hover:text-white rounded-xl flex items-center justify-center gap-2 transition-all duration-300 font-semibold shadow-md active:scale-[0.98]">
+                                        <Coffee size={18} /> Order F&B / Paket
                                     </button>
-                                    {onApplyPackage && (
-                                        <button onClick={onApplyPackage} className="py-3 bg-orange-600/10 border border-orange-500/20 rounded-xl text-orange-400 hover:bg-orange-600/20 flex items-center justify-center gap-2">
-                                            <Star size={18} /> Paket
-                                        </button>
-                                    )}
                                     {(!activeRoom || (roomTypes.find((rt: any) => rt.name === activeRoom.type)?.isTimeBased)) && (
-                                        <button onClick={onExtend} className="py-3 bg-white/5 rounded-xl text-white hover:bg-white/10 flex items-center justify-center gap-2">
-                                            <Clock size={18} /> Extend
+                                        <button onClick={onExtend} className="w-full py-3.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 hover:text-white rounded-xl flex items-center justify-center gap-2 transition-all duration-300 active:scale-[0.98]">
+                                            <Clock size={18} /> Extend Durasi Room
                                         </button>
                                     )}
                                 </div>

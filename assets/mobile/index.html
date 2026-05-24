@@ -121,17 +121,25 @@
 
             let ip = ipInput.value.trim();
 
-            // SANITIZATION: Remove http://, https://, and :3000 if present
-            ip = ip.replace(/^https?:\/\//, ''); // Remove protocol
-            ip = ip.replace(/:[0-9]+$/, '');     // Remove port
-
             if (!ip) {
                 status.textContent = "Please enter IP Address";
                 status.className = "status error";
                 return;
             }
 
-            const url = `http://${ip}:3000`;
+            // Detect port if explicitly provided (e.g., 192.168.1.99:3000)
+            let port = '';
+            const portMatch = ip.match(/:([0-9]+)$/);
+            if (portMatch) {
+                port = portMatch[1];
+            }
+
+            // Remove protocol and port from raw IP string for normalization
+            let cleanIp = ip.replace(/^https?:\/\//, '');
+            cleanIp = cleanIp.replace(/:[0-9]+$/, '');
+
+            // Reconstruct URL (Default to Port 80 / Nginx if no port is explicitly specified)
+            const url = port ? `http://${cleanIp}:${port}` : `http://${cleanIp}`;
 
             // IMMEDIATE BYPASS if Force Mode
             if (force) {

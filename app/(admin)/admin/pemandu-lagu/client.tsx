@@ -75,13 +75,12 @@ export default function PemanduLaguClient({
     initialProducts,
     currentUser = null
 }: PemanduLaguClientProps) {
-    const [activeTab, setActiveTab] = useState<"assign" | "list" | "categories" | "coupons" | "reports">("assign");
+    const [activeTab, setActiveTab] = useState<"assign" | "list" | "categories" | "coupons">("assign");
     const [pemandu, setPemandu] = useState(initialPemandu);
     const [categories, setCategories] = useState(initialCategories);
     const [branches] = useState(initialBranches);
     const [coupons, setCoupons] = useState(initialCoupons);
     const [stats, setStats] = useState(initialStats);
-    const [pemanduReport, setPemanduReport] = useState<any[]>([]);
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [occupiedRooms, setOccupiedRooms] = useState(initialOccupiedRooms);
@@ -122,19 +121,6 @@ export default function PemanduLaguClient({
         c.couponCode?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const filteredReport = pemanduReport.filter(r => 
-        r.name?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    const fetchReport = async () => {
-        startTransition(async () => {
-            const data = await getPemanduReport(dateFrom, dateTo);
-            const s = await getCouponStats(dateFrom, dateTo);
-            setPemanduReport(data);
-            setStats(s);
-        });
-    };
-
     const fetchCoupons = async () => {
         startTransition(async () => {
             const data = await getUnredeemedCoupons({
@@ -147,9 +133,7 @@ export default function PemanduLaguClient({
     };
 
     useEffect(() => {
-        if (activeTab === 'reports') {
-            fetchReport();
-        } else if (activeTab === 'coupons') {
+        if (activeTab === 'coupons') {
             fetchCoupons();
         }
     }, [activeTab, dateFrom, dateTo, couponStatus]);
@@ -171,7 +155,6 @@ export default function PemanduLaguClient({
         setOccupiedRooms(r);
         setCoupons(coup);
         setStats(s);
-        if (activeTab === 'reports') fetchReport();
     };
 
     const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -407,10 +390,9 @@ export default function PemanduLaguClient({
                     <TabBtn active={activeTab === "list"} onClick={() => setActiveTab("list")} icon={<Users size={18} />} label="Daftar PL" />
                     <TabBtn active={activeTab === "categories"} onClick={() => setActiveTab("categories")} icon={<Layers size={18} />} label="Kategori Class" />
                     <TabBtn active={activeTab === "coupons"} onClick={() => setActiveTab("coupons")} icon={<Ticket size={18} />} label="Penukaran Kupon" />
-                    <TabBtn active={activeTab === "reports"} onClick={() => setActiveTab("reports")} icon={<History size={18} />} label="Laporan" />
                 </div>
 
-                {(activeTab === "assign" || activeTab === "list" || activeTab === "coupons" || activeTab === "reports") && (
+                {(activeTab === "assign" || activeTab === "list" || activeTab === "coupons") && (
                     <div className="relative w-full md:w-72">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                         <input 
@@ -804,67 +786,7 @@ export default function PemanduLaguClient({
                 </div>
             )}
 
-            {/* Reports Tab */}
-            {activeTab === "reports" && (
-                <div className="space-y-6">
-                    <div className="flex flex-col md:flex-row gap-4 items-end mb-4">
-                        <div className="space-y-1">
-                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Dari Tanggal</label>
-                            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl p-2 text-white text-sm outline-none focus:border-violet-500" />
-                        </div>
-                        <div className="space-y-1">
-                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Sampai Tanggal</label>
-                            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl p-2 text-white text-sm outline-none focus:border-violet-500" />
-                        </div>
-                        <button onClick={fetchReport} className="bg-violet-600 hover:bg-violet-500 text-white px-6 py-2 rounded-xl text-xs font-black uppercase transition-all mb-0.5 h-[38px]">Filter</button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <StatItem label="Total Pendapatan PL" value={`Rp ${stats.totalCommissionIssued.toLocaleString("id-ID")}`} icon={<DollarSign />} />
-                        <StatItem label="Total Penukaran" value={`Rp ${stats.totalCommissionRedeemed.toLocaleString("id-ID")}`} color="text-green-500" icon={<CheckCircle2 />} />
-                        <StatItem label="Total Session" value={stats.totalIssued} color="text-violet-500" icon={<Mic2 />} />
-                    </div>
-
-                    <div className="bg-[#0f0f13] border border-white/5 rounded-3xl overflow-hidden shadow-xl">
-                        <div className="p-4 border-b border-white/5 bg-white/[0.02]">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-gray-400">Laporan Performa Pemandu Lagu</h3>
-                        </div>
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="bg-white/5 text-[10px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
-                                    <th className="px-6 py-4">Pemandu Lagu</th>
-                                    <th className="px-6 py-4">Kategori</th>
-                                    <th className="px-6 py-4 text-center">Total Sesi</th>
-                                    <th className="px-6 py-4 text-right">Total Komisi</th>
-                                    <th className="px-6 py-4 text-right">Sudah Ditukar</th>
-                                    <th className="px-6 py-4 text-right">Outstanding</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5">
-                                {filteredReport.map(r => (
-                                    <tr key={r.id} className="hover:bg-white/[0.02] transition-colors text-sm">
-                                        <td className="px-6 py-4 font-bold text-white">{r.name}</td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase border" style={{ borderColor: r.color + '40', color: r.color }}>
-                                                {r.category}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center font-mono">{r.totalSessions}</td>
-                                        <td className="px-6 py-4 text-right font-mono font-bold text-white">Rp {r.totalCommission.toLocaleString("id-ID")}</td>
-                                        <td className="px-6 py-4 text-right font-mono text-green-500">Rp {r.redeemedCommission.toLocaleString("id-ID")}</td>
-                                        <td className="px-6 py-4 text-right font-mono text-amber-500">Rp {r.outstandingCommission.toLocaleString("id-ID")}</td>
-                                    </tr>
-                                ))}
-                                {filteredReport.length === 0 && (
-                                    <tr>
-                                        <td colSpan={6} className="px-6 py-12 text-center text-gray-600 italic">Data tidak ditemukan untuk periode ini.</td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            )}
+            {/* Reports Tab removed as it has been centralized inside Laporan dashboard */}
 
             {/* ========== MODALS ========== */}
 

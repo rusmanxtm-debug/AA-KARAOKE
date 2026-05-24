@@ -97,16 +97,21 @@ export default function FinanceGroup({ branchId }: Props) {
             }
         } else if (subTab === 'neraca') {
             csvContent += `Laporan Posisi Keuangan (Neraca) per ${singleDate}\n\n`;
-            csvContent += "ASET (AKTIVA),Nominal (IDR)\n";
-            csvContent += `"Kas & Setara Kas","${neraca.aset.kasDanBank}"\n`;
+            csvContent += "AKTIVA,Nominal (IDR)\n";
+            csvContent += `"Kas & Bank","${neraca.aset.kasDanBank}"\n`;
+            if (neraca.aset.kasDetail && neraca.aset.kasDetail.length > 0) {
+                neraca.aset.kasDetail.forEach((kd: any) => {
+                    csvContent += `  "- ${kd.method}","${kd.amount}"\n`;
+                });
+            }
             csvContent += `"Piutang Usaha","${neraca.aset.piutangUsaha}"\n`;
-            csvContent += `"Persediaan Barang Dagang","${neraca.aset.persediaanBarang}"\n`;
-            csvContent += `"TOTAL ASET","${neraca.aset.totalAset}"\n\n`;
-            csvContent += "LIABILITAS & EKUITAS (PASIVA),Nominal (IDR)\n";
-            csvContent += `"Utang Usaha (Kewajiban Lancar)","${neraca.liabilitas.utangUsaha}"\n`;
-            csvContent += `"Modal Dasar Disetor","${neraca.ekuitas.modalDasar}"\n`;
-            csvContent += `"Saldo Laba / Berjalan","${neraca.ekuitas.labaBerjalan}"\n`;
-            csvContent += `"TOTAL LIABILITAS & EKUITAS","${neraca.liabilitas.totalLiabilitas + neraca.ekuitas.totalEkuitas}"\n`;
+            csvContent += `"Persediaan","${neraca.aset.persediaanBarang}"\n`;
+            csvContent += `"TOTAL AKTIVA","${neraca.aset.totalAset}"\n\n`;
+            csvContent += "PASIVA & MODAL,Nominal (IDR)\n";
+            csvContent += `"Utang Usaha","${neraca.liabilitas.utangUsaha}"\n`;
+            csvContent += `"Laba Di Tahan (Menampung Laba Rugi Tahun Lalu)","${neraca.ekuitas.modalDasar}"\n`;
+            csvContent += `"Saldo Laba (untuk Menampung Laba Rugi)","${neraca.ekuitas.labaBerjalan}"\n`;
+            csvContent += `"TOTAL PASIVA & MODAL","${neraca.liabilitas.totalLiabilitas + neraca.ekuitas.totalEkuitas}"\n`;
         } else {
             csvContent += `Laporan Arus Kas / Buku Kas (${kasStartDate} s/d ${kasEndDate})\n`;
             if (selectedAccount !== 'all') csvContent += `Akun Kas: ${selectedAccount}\n`;
@@ -353,7 +358,7 @@ export default function FinanceGroup({ branchId }: Props) {
                 <div className="space-y-4">
                     <div className="bg-violet-500/10 border border-violet-500/20 p-3 rounded-xl flex justify-between items-center text-xs">
                         <span className="text-violet-300 font-bold flex items-center gap-1.5">
-                            <Scale size={14} /> Format Standar Ganda (Double-Entry Bookkeeping)
+                            <Scale size={14} /> Format Neraca Simpel (Double-Entry Bookkeeping)
                         </span>
                         <span className={`font-mono font-bold ${data.neraca.selisihNeraca < 1 ? 'text-emerald-400' : 'text-orange-400'}`}>
                             {data.neraca.selisihNeraca < 1 ? 'STATUS: SEIMBANG (BALANCED) ✓' : `STATUS: SELISIH Rp ${data.neraca.selisihNeraca.toLocaleString('id-ID')}`}
@@ -361,26 +366,47 @@ export default function FinanceGroup({ branchId }: Props) {
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-                        {/* AKTIVA (ASET) */}
+                        {/* AKTIVA */}
                         <div className="bg-[#1a1a20] rounded-xl border border-white/10 flex flex-col overflow-hidden justify-between">
                             <div>
                                 <div className="p-4 bg-gradient-to-r from-blue-600/20 to-transparent border-b border-blue-500/20">
-                                    <h4 className="font-bold text-blue-400 uppercase tracking-wider text-xs">ASET (AKTIVA)</h4>
+                                    <h4 className="font-bold text-blue-400 uppercase tracking-wider text-xs">AKTIVA</h4>
                                 </div>
                                 <div className="p-4">
-                                    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Aset Lancar</div>
                                     <table className="w-full text-left text-xs sm:text-sm">
                                         <tbody className="divide-y divide-white/5 font-sans">
+                                            {/* Kas & Bank (Utama) */}
                                             <tr className="hover:bg-white/5">
-                                                <td className="py-3 text-gray-300">Kas & Setara Kas (Perputaran Bersih)</td>
+                                                <td className="py-3 font-bold text-gray-200">Kas & Bank</td>
                                                 <td className="py-3 text-right font-mono font-bold text-white">Rp {data.neraca.aset.kasDanBank.toLocaleString('id-ID')}</td>
                                             </tr>
+                                            {/* Rincian Tipe Pembayaran */}
+                                            {data.neraca.aset.kasDetail && data.neraca.aset.kasDetail.length > 0 ? (
+                                                data.neraca.aset.kasDetail.map((kd: any) => (
+                                                    <tr key={kd.method} className="hover:bg-white/5 bg-black/5">
+                                                        <td className="py-2 pl-6 text-gray-400 text-xs flex items-center gap-2">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+                                                            {kd.method}
+                                                        </td>
+                                                        <td className={`py-2 text-right font-mono text-xs ${kd.amount < 0 ? 'text-rose-400' : 'text-gray-400'}`}>
+                                                            Rp {kd.amount.toLocaleString('id-ID')}
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            ) : (
+                                                <tr className="hover:bg-white/5 bg-black/5">
+                                                    <td className="py-2 pl-6 text-gray-400 text-xs">- Tidak ada transaksi -</td>
+                                                    <td className="py-2 text-right font-mono text-gray-400 text-xs">Rp 0</td>
+                                                </tr>
+                                            )}
+                                            {/* Piutang Usaha */}
                                             <tr className="hover:bg-white/5">
-                                                <td className="py-3 text-gray-300">Piutang Usaha (Tagihan Tamu)</td>
+                                                <td className="py-3 font-medium text-gray-200">Piutang Usaha</td>
                                                 <td className="py-3 text-right font-mono font-bold text-blue-400">Rp {data.neraca.aset.piutangUsaha.toLocaleString('id-ID')}</td>
                                             </tr>
+                                            {/* Persediaan */}
                                             <tr className="hover:bg-white/5">
-                                                <td className="py-3 text-gray-300">Persediaan Barang Dagang (Valuasi Fisik)</td>
+                                                <td className="py-3 font-medium text-gray-200">Persediaan</td>
                                                 <td className="py-3 text-right font-mono font-bold text-amber-400">Rp {data.neraca.aset.persediaanBarang.toLocaleString('id-ID')}</td>
                                             </tr>
                                         </tbody>
@@ -388,44 +414,44 @@ export default function FinanceGroup({ branchId }: Props) {
                                 </div>
                             </div>
 
-                            {/* TOTAL ASET */}
+                            {/* TOTAL AKTIVA */}
                             <div className="p-4 bg-blue-500/10 border-t-2 border-blue-500/30 flex justify-between items-center mt-4">
-                                <span className="font-bold text-blue-300 uppercase tracking-wider text-xs sm:text-sm">Total Aset</span>
+                                <span className="font-bold text-blue-300 uppercase tracking-wider text-xs sm:text-sm">Total Aktiva</span>
                                 <span className="font-mono font-bold text-blue-400 text-base sm:text-lg">Rp {data.neraca.aset.totalAset.toLocaleString('id-ID')}</span>
                             </div>
                         </div>
 
-                        {/* PASIVA (LIABILITAS & EKUITAS) */}
+                        {/* PASIVA & MODAL */}
                         <div className="bg-[#1a1a20] rounded-xl border border-white/10 flex flex-col overflow-hidden justify-between">
                             <div>
                                 <div className="p-4 bg-gradient-to-r from-orange-600/20 to-transparent border-b border-orange-500/20">
-                                    <h4 className="font-bold text-orange-400 uppercase tracking-wider text-xs">KEWAJIBAN & EKUITAS (PASIVA)</h4>
+                                    <h4 className="font-bold text-orange-400 uppercase tracking-wider text-xs">PASIVA & MODAL</h4>
                                 </div>
                                 <div className="p-4 space-y-4">
-                                    {/* Liabilitas Lancar */}
+                                    {/* Pasiva (Kewajiban) */}
                                     <div>
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Kewajiban Pendek (Liabilitas Lancar)</div>
+                                        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Pasiva (Kewajiban)</div>
                                         <table className="w-full text-left text-xs sm:text-sm">
                                             <tbody className="divide-y divide-white/5 font-sans">
                                                 <tr className="hover:bg-white/5">
-                                                    <td className="py-2 text-gray-300">Utang Usaha (PO Pemasok Belum Lunas)</td>
+                                                    <td className="py-2 text-gray-200">Utang Usaha</td>
                                                     <td className="py-2 text-right font-mono font-bold text-orange-400">Rp {data.neraca.liabilitas.utangUsaha.toLocaleString('id-ID')}</td>
                                                 </tr>
                                             </tbody>
                                         </table>
                                     </div>
 
-                                    {/* Ekuitas */}
+                                    {/* Modal */}
                                     <div className="pt-2 border-t border-white/5">
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Ekuitas Bersih</div>
+                                        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Modal</div>
                                         <table className="w-full text-left text-xs sm:text-sm">
                                             <tbody className="divide-y divide-white/5 font-sans">
                                                 <tr className="hover:bg-white/5">
-                                                    <td className="py-2 text-gray-300">Saldo Penyeimbang Residual (Kalkulasi)</td>
+                                                    <td className="py-2 text-gray-200">Laba Di Tahan (Menampung Laba Rugi Tahun Lalu)</td>
                                                     <td className="py-2 text-right font-mono text-gray-300">Rp {data.neraca.ekuitas.modalDasar.toLocaleString('id-ID')}</td>
                                                 </tr>
                                                 <tr className="hover:bg-white/5">
-                                                    <td className="py-2 text-gray-300">Saldo Laba / Laba Operasional Berjalan</td>
+                                                    <td className="py-2 text-gray-200">Saldo Laba (untuk Menampung Laba Rugi)</td>
                                                     <td className="py-2 text-right font-mono font-bold text-emerald-400">Rp {data.neraca.ekuitas.labaBerjalan.toLocaleString('id-ID')}</td>
                                                 </tr>
                                             </tbody>
@@ -434,9 +460,9 @@ export default function FinanceGroup({ branchId }: Props) {
                                 </div>
                             </div>
 
-                            {/* TOTAL PASIVA */}
+                            {/* TOTAL PASIVA & MODAL */}
                             <div className="p-4 bg-orange-500/10 border-t-2 border-orange-500/30 flex justify-between items-center mt-4">
-                                <span className="font-bold text-orange-300 uppercase tracking-wider text-xs sm:text-sm">Total Kewajiban & Ekuitas</span>
+                                <span className="font-bold text-orange-300 uppercase tracking-wider text-xs sm:text-sm">Total Pasiva & Modal</span>
                                 <span className="font-mono font-bold text-orange-400 text-base sm:text-lg">Rp {(data.neraca.liabilitas.totalLiabilitas + data.neraca.ekuitas.totalEkuitas).toLocaleString('id-ID')}</span>
                             </div>
                         </div>

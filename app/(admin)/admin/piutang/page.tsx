@@ -40,7 +40,7 @@ export default function PiutangAdminPage() {
         if (!selectedSession) return;
         startTransition(async () => {
             try {
-                await settlePiutang(selectedSession.id, paymentMethod, paymentRef, settleAmount === '' ? undefined : settleAmount);
+                await settlePiutang(selectedSession.id, paymentMethod, paymentRef, settleAmount === '' ? undefined : settleAmount, true);
                 setIsSettleOpen(false);
                 setSelectedSession(null);
                 setSettleAmount('');

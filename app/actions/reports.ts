@@ -254,15 +254,18 @@ export async function getFinanceReport(startDateStr?: string, endDateStr?: strin
     // 1. Aset Kas: Dihitung dari PaymentTransaction aktual (F-02 audit fix)
     // Fetch dilakukan di bawah bersama kasFlows — nilai dihitung setelah data tersedia
 
-    // 2. Total Piutang Aktif (Aset Lancar) — difilter per tanggal posisi (F-03 audit fix)
+    // 2. Total Piutang Aktif (Aset Lancar) — difilter per tanggal posisi (F-03 audit fix with legacy check-out correction)
     const piutangSessions = await prisma.roomSession.findMany({
         where: {
             status: "PIUTANG",
-            endTime: { lte: end },
+            businessDate: { lte: end },
             ...sessionBranchFilter
         }
     });
-    const totalPiutang = piutangSessions.reduce((sum, s) => sum + Math.max(0, s.totalAmount - (s.totalPaid || 0)), 0);
+    const totalPiutang = piutangSessions.reduce((sum, s) => {
+        const actualPaid = s.totalPaid && s.totalPaid >= s.totalAmount - 0.01 ? 0 : (s.totalPaid || 0);
+        return sum + Math.max(0, s.totalAmount - actualPaid);
+    }, 0);
 
     // 3. Liabilitas Utang Pembelian (Hutang PO) — difilter per tanggal posisi (F-10 audit fix)
     const poHutang = await prisma.purchaseOrder.findMany({
@@ -343,8 +346,13 @@ export async function getFinanceReport(startDateStr?: string, endDateStr?: strin
     // 8. Laporan Kas & Arus Kas (Buku Kas) Terperinci
     const payments = await prisma.paymentTransaction.findMany({
         where: {
-            createdAt: { gte: start, lte: end },
-            shift: branchId ? { branchId: Number(branchId) } : undefined
+            businessDate: { gte: start, lte: end },
+            ...(branchId ? {
+                OR: [
+                    { shift: { branchId: Number(branchId) } },
+                    { session: { room: { floor: { branchId: Number(branchId) } } } }
+                ]
+            } : {})
         },
         include: {
             session: { select: { guestName: true, room: { select: { name: true } } } },
@@ -420,6 +428,23 @@ export async function getFinanceReport(startDateStr?: string, endDateStr?: strin
     const totalKasKeluarPO = poPayments.reduce((sum, p) => sum + p.amount, 0);
     const kasDanBank = totalKasMasuk - totalKasKeluarPO - totalExpenses;
 
+    // Rincian Kas & Bank per Tipe Pembayaran (Kas & Bank Detail)
+    const kasDetailMap: { [method: string]: number } = {};
+    payments.forEach(p => {
+        const method = (p.method || "CASH").toUpperCase();
+        kasDetailMap[method] = (kasDetailMap[method] || 0) + p.amount;
+    });
+    poPayments.forEach(p => {
+        const method = (p.method || "CASH").toUpperCase();
+        kasDetailMap[method] = (kasDetailMap[method] || 0) - p.amount;
+    });
+    // Seluruh pengeluaran beban kasir/kantor dibayar menggunakan TUNAI/CASH
+    kasDetailMap["CASH"] = (kasDetailMap["CASH"] || 0) - totalExpenses;
+
+    const kasDetailList = Object.entries(kasDetailMap)
+        .map(([method, amount]) => ({ method, amount }))
+        .sort((a, b) => b.amount - a.amount);
+
     const totalAset = kasDanBank + totalPiutang + totalPersediaan;
     const totalLiabilitas = totalUtang;
     const labaBerjalan = netProfit;
@@ -434,6 +459,7 @@ export async function getFinanceReport(startDateStr?: string, endDateStr?: strin
         neraca: {
             aset: {
                 kasDanBank,
+                kasDetail: kasDetailList,
                 piutangUsaha: totalPiutang,
                 persediaanBarang: totalPersediaan,
                 totalAset
@@ -570,14 +596,25 @@ export async function getSalesAndReceivablesReport(startDateStr?: string, endDat
         include: { room: true },
         orderBy: { endTime: 'desc' }
     });
-    // F-04 audit fix: Legacy hack dihapus — gunakan data totalPaid apa adanya
-    const filteredPiutang = activePiutang.filter(s => (s.totalAmount - (s.totalPaid || 0)) > 0.01);
+    // Apply the legacy check-out bug correction to map totalPaid to 0 if it equals totalAmount
+    const mappedPiutang = activePiutang.map(s => {
+        if (s.totalPaid && s.totalPaid >= s.totalAmount - 0.01) {
+            return { ...s, totalPaid: 0 };
+        }
+        return s;
+    });
+    const filteredPiutang = mappedPiutang.filter(s => (s.totalAmount - (s.totalPaid || 0)) > 0.01);
 
     // 5. Rincian Transaksi Pembayaran — F-05 audit fix: tambah filter cabang
     const payments = await prisma.paymentTransaction.findMany({
         where: {
-            createdAt: { gte: start, lte: end },
-            shift: branchId ? { branchId: Number(branchId) } : undefined
+            businessDate: { gte: start, lte: end },
+            ...(branchId ? {
+                OR: [
+                    { shift: { branchId: Number(branchId) } },
+                    { session: { room: { floor: { branchId: Number(branchId) } } } }
+                ]
+            } : {})
         },
         orderBy: { createdAt: 'desc' },
         include: {
@@ -707,7 +744,7 @@ export async function getInventoryValuationAndAnalytics(startDateStr?: string, e
         where: {
             order: {
                 status: { not: "CANCELLED" },
-                createdAt: { gte: start, lte: end },
+                businessDate: { gte: start, lte: end },
                 ...orderBranchFilter
             }
         },
@@ -763,8 +800,10 @@ export async function getPemanduCommissionReport(startDateStr?: string, endDateS
     // 1. Rincian Penugasan PL
     const detailedAssignments = await prisma.sessionPemandu.findMany({
         where: {
-            assignedAt: { gte: start, lte: end },
-            ...sessionFilter
+            session: {
+                businessDate: { gte: start, lte: end },
+                ...(branchId ? { room: { floor: { branchId: Number(branchId) } } } : {})
+            }
         },
         include: {
             pemandu: true,
@@ -862,7 +901,7 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
     const sessions = await prisma.roomSession.findMany({
         where: {
             status: { in: ["COMPLETED", "PIUTANG"] },
-            endTime: { gte: start, lte: end },
+            businessDate: { gte: start, lte: end },
             ...sessionBranchFilter
         },
         include: {
@@ -870,10 +909,10 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
             member: true,
             orders: {
                 where: { status: { not: "CANCELLED" } },
-                include: { items: { include: { product: true } } }
+                include: { items: { include: { product: { include: { pemanduCategories: true } } } } }
             },
             pemanduAssignments: {
-                include: { pemandu: { include: { category: true } } }
+                include: { pemandu: { include: { category: { include: { relatedProduct: true } } } } }
             }
         },
         orderBy: { endTime: 'desc' }
@@ -885,7 +924,7 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
     const payments = await prisma.paymentTransaction.findMany({
         where: {
             OR: [
-                { createdAt: { gte: start, lte: end } },
+                { businessDate: { gte: start, lte: end } },
                 { sessionId: { in: sessionIds } }
             ]
         }
@@ -896,14 +935,14 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
         where: {
             type: "DIRECT",
             status: "COMPLETED",
-            createdAt: { gte: start, lte: end },
+            businessDate: { gte: start, lte: end },
             shift: branchId ? { branchId: Number(branchId) } : undefined
         },
         include: {
             items: { include: { product: true } },
             session: { include: { member: true, room: true } }
         },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { businessDate: 'desc' }
     });
 
     const invoiceGroups: any[] = [];
@@ -913,26 +952,78 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
         const lineItems: any[] = [];
         let fnbTotal = 0;
 
-        // F&B Items
+        // F&B Items grouped by product name and price
+        const itemMap = new Map<string, any>();
         s.orders.forEach(o => {
             o.items.forEach(item => {
-                const itemTot = item.price * item.qty;
-                fnbTotal += itemTot;
-                lineItems.push({
-                    sku: item.product?.name || "Item",
-                    name: item.product?.name || "Item",
-                    qty: item.qty,
-                    unit: item.product?.unit || "Pcs",
-                    price: item.price,
-                    discount: 0, // Individual item discounts can be represented if schema adds them later
-                    total: itemTot
-                });
+                const isPlProduct = item.product?.pemanduCategories && item.product.pemanduCategories.length > 0;
+                if (isPlProduct) {
+                    // Skip PL products here, they will be handled by the pemanduAssignments loop below!
+                    return;
+                }
+                const name = item.product?.name || "Item";
+                const sku = item.product?.name || "Item";
+                const unit = item.product?.unit || "Pcs";
+                const price = item.price;
+                const qty = item.qty;
+                const total = price * qty;
+                fnbTotal += total;
+
+                const key = `${name}_${price}`;
+                if (itemMap.has(key)) {
+                    const existing = itemMap.get(key);
+                    existing.qty += qty;
+                    existing.total += total;
+                } else {
+                    itemMap.set(key, {
+                        sku,
+                        name,
+                        qty,
+                        unit,
+                        price,
+                        discount: 0,
+                        total
+                    });
+                }
+            });
+        });
+
+        // Add grouped F&B items to lineItems
+        lineItems.push(...Array.from(itemMap.values()));
+
+        // Calculate PL Charges
+        let plTotal = 0;
+        const plLineItems: any[] = [];
+        s.pemanduAssignments?.forEach((a: any) => {
+            const product = a.pemandu?.category?.relatedProduct;
+            if (!product) return;
+            
+            const isFree = a.isFree;
+            const price = product.price || 0;
+            const billingType = a.pemandu?.category?.billingType || 'PER_HOUR';
+            
+            const finishT = a.finishedAt ? new Date(a.finishedAt).getTime() : (s.endTime ? new Date(s.endTime).getTime() : new Date().getTime());
+            const startT = new Date(s.startTime).getTime();
+            const assignmentHours = Math.ceil(Math.max(1, (finishT - startT) / (1000 * 60 * 60)));
+            const billedQty = billingType === 'PER_SESSION' ? 1 : assignmentHours;
+            
+            const totalVal = isFree ? 0 : (price * billedQty);
+            plTotal += totalVal;
+            
+            plLineItems.push({
+                sku: `PL-${a.pemandu?.category?.name || 'PL'}`,
+                name: `${a.pemandu?.category?.name || 'PL'}${a.pemandu?.namaAlias ? ` - ${a.pemandu.namaAlias}` : ''}`,
+                qty: billedQty,
+                unit: billingType === 'PER_SESSION' ? "Sesi" : "Jam",
+                price: price,
+                discount: 0,
+                total: totalVal
             });
         });
 
         // Room Charge Line Item — F-07 audit fix: gunakan subtotal sebelum diskon
         const subtotalBeforeDiscount = s.totalAmount + (s.discount || 0);
-        const roomCharge = Math.max(0, subtotalBeforeDiscount - fnbTotal);
+        const roomCharge = Math.max(0, subtotalBeforeDiscount - fnbTotal - plTotal);
         if (roomCharge > 0) {
             lineItems.push({
                 sku: `ROOM-${s.room?.name || 'Kamar'}`,
@@ -944,6 +1035,9 @@ export async function getDetailedSalesInvoiceReport(startDateStr?: string, endDa
                 total: roomCharge
             });
         }
+
+        // Add PL items to lineItems
+        lineItems.push(...plLineItems);
 
         // Map assigned PLs for receipt mockup
         const pemanduList = s.pemanduAssignments?.map(a => ({

@@ -23,6 +23,8 @@ type RoomTypeEntry = {
     color: string;
     isTimeBased: boolean;
     relatedProductId?: number;
+    useRelay?: boolean;
+    relayType?: string | null;
 };
 
 export default function RoomsPage({
@@ -78,6 +80,8 @@ export default function RoomsPage({
     const [isAddRoomTypeOpen, setIsAddRoomTypeOpen] = useState(false);
     const [editingRoomType, setEditingRoomType] = useState<RoomTypeEntry | null>(null);
     const [deletingRoomType, setDeletingRoomType] = useState<RoomTypeEntry | null>(null);
+    const [selectedRoomType, setSelectedRoomType] = useState<string>("");
+    const [useRelayInType, setUseRelayInType] = useState<boolean>(false);
 
     const filteredRooms = localRooms.filter(r => r.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
@@ -233,7 +237,9 @@ export default function RoomsPage({
             name: formData.get("name") as string,
             color: formData.get("color") as string,
             isTimeBased: formData.get("isTimeBased") === "on",
-            relatedProductId: formData.get("relatedProductId") ? Number(formData.get("relatedProductId")) : undefined
+            relatedProductId: formData.get("relatedProductId") ? Number(formData.get("relatedProductId")) : undefined,
+            useRelay: formData.get("useRelay") === "on",
+            relayType: formData.get("relayType") as string
         };
 
         startTransition(async () => {
@@ -281,7 +287,7 @@ export default function RoomsPage({
                         <p className="text-gray-400">Define types (e.g. VIP, Table) and their billing logic</p>
                     </div>
                     <button
-                        onClick={() => { setEditingRoomType(null); setIsAddRoomTypeOpen(true); }}
+                        onClick={() => { setEditingRoomType(null); setUseRelayInType(false); setIsAddRoomTypeOpen(true); }}
                         className="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-lg shadow-violet-600/20"
                     >
                         <Plus size={18} /> Add Type
@@ -308,7 +314,7 @@ export default function RoomsPage({
                             </div>
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <button
-                                    onClick={() => { setEditingRoomType(rt); setIsAddRoomTypeOpen(true); }}
+                                    onClick={() => { setEditingRoomType(rt); setUseRelayInType(!!rt.useRelay); setIsAddRoomTypeOpen(true); }}
                                     className="p-1.5 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors"
                                 >
                                     <Edit size={14} />
@@ -397,7 +403,7 @@ export default function RoomsPage({
                     )}
 
                     <button
-                        onClick={() => { setEditingRoom(null); setIsAddRoomOpen(true); }}
+                        onClick={() => { setEditingRoom(null); setSelectedRoomType(initialRoomTypes.length > 0 ? initialRoomTypes[0].name : ""); setIsAddRoomOpen(true); }}
                         className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-lg shadow-violet-600/20"
                     >
                         <Plus size={18} /> Add Room
@@ -439,7 +445,7 @@ export default function RoomsPage({
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
-                                                    onClick={() => { setEditingRoom(room); setIsAddRoomOpen(true); }}
+                                                    onClick={() => { setEditingRoom(room); setSelectedRoomType(room.type); setIsAddRoomOpen(true); }}
                                                     className="p-2 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors"
                                                 >
                                                     <Edit size={16} />
@@ -522,7 +528,7 @@ export default function RoomsPage({
                                             {!isDragging && (
                                                 <div className="absolute -top-3 -right-3 hidden group-hover:flex gap-1">
                                                     <button
-                                                        onClick={(e) => { e.stopPropagation(); setEditingRoom(room); setIsAddRoomOpen(true); }}
+                                                        onClick={(e) => { e.stopPropagation(); setEditingRoom(room); setSelectedRoomType(room.type); setIsAddRoomOpen(true); }}
                                                         className="bg-gray-800 p-1.5 rounded-full border border-gray-600 hover:bg-gray-700"
                                                     >
                                                         <Edit size={12} />
@@ -664,7 +670,8 @@ export default function RoomsPage({
                             <label className="text-sm font-bold text-gray-400">Room/Table Type</label>
                             <select
                                 name="type"
-                                defaultValue={editingRoom?.type || (initialRoomTypes.length > 0 ? initialRoomTypes[0].name : "")}
+                                value={selectedRoomType}
+                                onChange={(e) => setSelectedRoomType(e.target.value)}
                                 className="w-full bg-[#111116] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-violet-500 transition-colors uppercase"
                             >
                                 {initialRoomTypes.map(rt => (
@@ -691,6 +698,35 @@ export default function RoomsPage({
                             </select>
                         </div>
                     </div>
+
+                    {initialRoomTypes.find(rt => rt.name === selectedRoomType)?.useRelay && (
+                        <div className="grid grid-cols-2 gap-4 p-3 bg-white/5 rounded-xl border border-white/10">
+                            <div className="space-y-2">
+                                <label className="text-sm font-bold text-gray-400">Relay Channel (1-16)</label>
+                                <input
+                                    name="relayChannel"
+                                    type="number"
+                                    min="1"
+                                    max="32"
+                                    defaultValue={editingRoom?.relayChannel || ""}
+                                    placeholder="e.g. 1"
+                                    className="w-full bg-[#111116] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-violet-500 transition-colors"
+                                    required
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-bold text-gray-400">Alamat IP / COM Port</label>
+                                <input
+                                    name="relayAddress"
+                                    type="text"
+                                    defaultValue={editingRoom?.relayAddress || ""}
+                                    placeholder="e.g. 192.168.1.100 atau COM3"
+                                    className="w-full bg-[#111116] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-violet-500 transition-colors"
+                                    required
+                                />
+                            </div>
+                        </div>
+                    )}
                     <div className="space-y-2">
                         <label className="text-sm font-bold text-gray-400">Capacity (persons)</label>
                         <input
@@ -912,6 +948,36 @@ export default function RoomsPage({
                             <span className="block text-xs text-gray-500">Uncheck for restaurant tables (ordered items only)</span>
                         </label>
                     </div>
+
+                    <div className="flex items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/10">
+                        <input
+                            type="checkbox"
+                            name="useRelay"
+                            id="useRelay"
+                            checked={useRelayInType}
+                            onChange={(e) => setUseRelayInType(e.target.checked)}
+                            className="w-5 h-5 rounded border-gray-600 bg-[#111116] text-violet-600 focus:ring-violet-500 shrink-0"
+                        />
+                        <label htmlFor="useRelay" className="text-sm text-gray-300 cursor-pointer select-none">
+                            <span className="block font-bold text-white">Aktifkan Kontrol Relay Hardware</span>
+                            <span className="block text-xs text-gray-500">Gunakan relay eksternal untuk mengontrol listrik/lampu tipe ini</span>
+                        </label>
+                    </div>
+
+                    {useRelayInType && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-400">Pilih Jenis Relay</label>
+                            <select
+                                name="relayType"
+                                defaultValue={editingRoomType?.relayType || "SHELLY"}
+                                className="w-full bg-[#111116] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-violet-500"
+                            >
+                                <option value="SHELLY">Shelly Smart Switch (Wi-Fi/HTTP)</option>
+                                <option value="USB">USB Serial Relay Board (COM Port)</option>
+                                <option value="NETWORK">IP Network Relay Board (Modbus TCP/LAN)</option>
+                            </select>
+                        </div>
+                    )}
 
                     <div className="space-y-2">
                         <label className="text-sm font-bold text-gray-400">Link to Service Product (Optional)</label>

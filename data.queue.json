@@ -1,0 +1,131 @@
+{
+  "roomQueues": {
+    "101": [
+      {
+        "id": 56269,
+        "title": "A thousand years karaoke",
+        "artist": "YouTube",
+        "src": "/api/stream/56269",
+        "fileUrl": "/songs/YouTube - A thousand years karaoke.mp4"
+      },
+      {
+        "id": 56256,
+        "title": "Anji - Dia (Karaoke Version)",
+        "artist": "YouTube",
+        "src": "/api/stream/56256",
+        "fileUrl": "/songs/YouTube - Anji - Dia (Karaoke Version).mp4"
+      },
+      {
+        "id": 56257,
+        "title": "Anji - Menunggu Kamu (Karaoke Version)",
+        "artist": "YouTube",
+        "src": "/api/stream/56257",
+        "fileUrl": "/songs/YouTube - Anji - Menunggu Kamu (Karaoke Version).mp4"
+      },
+      {
+        "id": 56258,
+        "title": "Anurena Ambomu_Karaoke Bugis_Tanpa Vocal_Ansar S",
+        "artist": "YouTube",
+        "src": "/api/stream/56258",
+        "fileUrl": "/songs/YouTube - Anurena Ambomu_Karaoke Bugis_Tanpa Vocal_Ansar S.mp4"
+      },
+      {
+        "id": 56263,
+        "title": "Bentena wolio",
+        "artist": "YouTube",
+        "src": "/api/stream/56263",
+        "fileUrl": "/songs/YouTube - Bentena wolio.mp4"
+      },
+      {
+        "id": 56255,
+        "title": "Cinta - Vina Panduwinata. Karaoke",
+        "artist": "YouTube",
+        "src": "/api/stream/56255",
+        "fileUrl": "/songs/YouTube - Cinta - Vina Panduwinata. Karaoke.mp4"
+      },
+      {
+        "id": 56268,
+        "title": "Ebiet G. Ade – Titip Rindu Buat Ayah (Karaoke Version)",
+        "artist": "YouTube",
+        "src": "/api/stream/56268",
+        "fileUrl": "/songs/YouTube - Ebiet G. Ade – Titip Rindu Buat Ayah (Karaoke Version).mp4"
+      },
+      {
+        "id": 56261,
+        "title": "Karaoke Daerah Buton - Maelu Kidhi Kidhi || Nada Wanita",
+        "artist": "YouTube",
+        "src": "/api/stream/56261",
+        "fileUrl": "/songs/YouTube - Karaoke Daerah Buton - Maelu Kidhi Kidhi  Nada Wanita.mp4"
+      },
+      {
+        "id": 56260,
+        "title": "Mendua - Astrid (KARAOKE VERSION)",
+        "artist": "YouTube",
+        "src": "/api/stream/56260",
+        "fileUrl": "/songs/YouTube - Mendua - Astrid (KARAOKE VERSION).mp4"
+      },
+      {
+        "id": 56259,
+        "title": "NOAH - Wanita ku (Official Karaoke Video) [No Vocal]",
+        "artist": "YouTube",
+        "src": "/api/stream/56259",
+        "fileUrl": "/songs/YouTube - NOAH - Wanita ku (Official Karaoke Video) [No Vocal].mp4"
+      },
+      {
+        "id": 56266,
+        "title": "Noah - Wanitaku Karaoke Tanpa Vokal",
+        "artist": "YouTube",
+        "src": "/api/stream/56266",
+        "fileUrl": "/songs/YouTube - Noah - Wanitaku Karaoke Tanpa Vokal.mp4"
+      },
+      {
+        "id": 56265,
+        "title": "NOAH – Wanitaku (Official Music Video)",
+        "artist": "YouTube",
+        "src": "/api/stream/56265",
+        "fileUrl": "/songs/YouTube - NOAH – Wanitaku (Official Music Video).mp4"
+      },
+      {
+        "id": 56267,
+        "title": "Seventeen – Ayah (Karaoke Version)",
+        "artist": "YouTube",
+        "src": "/api/stream/56267",
+        "fileUrl": "/songs/YouTube - Seventeen – Ayah (Karaoke Version).mp4"
+      },
+      {
+        "id": 56262,
+        "title": "UNCURA (Karaoke) Lirik Lagu Daerah Buton",
+        "artist": "YouTube",
+        "src": "/api/stream/56262",
+        "fileUrl": "/songs/YouTube - UNCURA (Karaoke) Lirik Lagu Daerah Buton.mp4"
+      },
+      {
+        "id": 56264,
+        "title": "Yovie & Nuno – Janji Suci (Karaoke Version)",
+        "artist": "YouTube",
+        "src": "/api/stream/56264",
+        "fileUrl": "/songs/YouTube - Yovie & Nuno – Janji Suci (Karaoke Version).mp4"
+      }
+    ],
+    "107": []
+  },
+  "roomCurrentSong": {
+    "101": {
+      "id": 56261,
+      "title": "Karaoke Daerah Buton - Maelu Kidhi Kidhi || Nada Wanita",
+      "artist": "YouTube",
+      "src": "/api/stream/56261",
+      "fileUrl": "/songs/YouTube - Karaoke Daerah Buton - Maelu Kidhi Kidhi  Nada Wanita.mp4"
+    },
+    "107": {
+      "id": 56269,
+      "title": "A thousand years karaoke",
+      "artist": "YouTube",
+      "src": "/api/stream/56269",
+      "fileUrl": "/songs/YouTube - A thousand years karaoke.mp4",
+      "isYouTube": false,
+      "thumbnail": "https://i.ytimg.com/vi/dFDFZtZSi9M/mqdefault.jpg"
+    }
+  },
+  "savedAt": "2026-05-24T11:50:36.079Z"
+}

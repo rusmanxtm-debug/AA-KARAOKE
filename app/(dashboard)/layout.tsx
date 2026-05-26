@@ -53,16 +53,25 @@ function NavigationContent({ pathname }: { pathname: string | null }) {
             <div className="p-4 border-b border-white/10">
                 <BranchSwitcher />
             </div>
-            <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-                <NavItem href="/kasir" icon={<LayoutDashboard size={20} />} label={t('sidebar.dashboard')} active={pathname === "/kasir"} />
-                
-                <NavItem href="/kasir/booking" icon={<CalendarDays size={20} />} label="Bookings" active={pathname?.startsWith("/kasir/booking")} />
-                <NavItem href="/kasir/waitlist" icon={<UserPlus size={20} />} label="Waitlist" active={pathname?.startsWith("/kasir/waitlist")} />
-                <NavItem href="/kasir?piutang=true" icon={<AlertTriangle size={20} />} label="Daftar Piutang" active={pathname === "/kasir" && typeof window !== 'undefined' && window.location.search.includes('piutang=true')} />
-                <NavItem href="/kasir/orders" icon={<ShoppingCart size={20} />} label="F&B Orders" active={pathname?.startsWith("/kasir/orders")} />
-                <NavItem href="/kasir/members" icon={<Users size={20} />} label={t('sidebar.members')} active={pathname?.startsWith("/kasir/members")} />
-                <NavItem href="/kasir/shift" icon={<Clock size={20} />} label={t('shift.management')} active={pathname?.startsWith("/kasir/shift")} />
-                <NavItem href="/kasir/pemandu" icon={<Mic2 size={20} />} label="Pemandu Lagu" active={pathname?.startsWith("/kasir/pemandu")} />
+            <nav className="flex-1 p-4 overflow-y-auto custom-scrollbar">
+                <div className="space-y-4">
+                    <NavGroup title="Main">
+                        <NavItem href="/kasir" icon={<LayoutDashboard size={20} />} label={t('sidebar.dashboard')} active={pathname === "/kasir"} />
+                    </NavGroup>
+                    
+                    <NavGroup title="Transaksi">
+                        <NavItem href="/kasir/booking" icon={<CalendarDays size={20} />} label="Bookings" active={pathname?.startsWith("/kasir/booking")} />
+                        <NavItem href="/kasir/waitlist" icon={<UserPlus size={20} />} label="Waitlist" active={pathname?.startsWith("/kasir/waitlist")} />
+                        <NavItem href="/kasir/orders" icon={<ShoppingCart size={20} />} label="F&B Orders" active={pathname?.startsWith("/kasir/orders")} />
+                        <NavItem href="/kasir?piutang=true" icon={<AlertTriangle size={20} />} label="Daftar Piutang" active={pathname === "/kasir" && typeof window !== 'undefined' && window.location.search.includes('piutang=true')} />
+                    </NavGroup>
+
+                    <NavGroup title="Operasional">
+                        <NavItem href="/kasir/members" icon={<Users size={20} />} label={t('sidebar.members')} active={pathname?.startsWith("/kasir/members")} />
+                        <NavItem href="/kasir/pemandu" icon={<Mic2 size={20} />} label="Pemandu Lagu" active={pathname?.startsWith("/kasir/pemandu")} />
+                        <NavItem href="/kasir/shift" icon={<Clock size={20} />} label={t('shift.management')} active={pathname?.startsWith("/kasir/shift")} />
+                    </NavGroup>
+                </div>
             </nav>
 
             <div className="p-4 border-t border-white/10">
@@ -92,6 +101,19 @@ function NavItem({ href, icon, label, active = false }: { href: string; icon: Re
             {icon}
             <span className="font-medium">{label}</span>
         </Link>
+    );
+}
+
+function NavGroup({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <div className="mb-2">
+            <h3 className="px-3 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-4 first:mt-0">
+                {title}
+            </h3>
+            <div className="space-y-1">
+                {children}
+            </div>
+        </div>
     );
 }
 

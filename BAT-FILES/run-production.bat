@@ -33,7 +33,7 @@ if not exist ".next" (
 
 :: ── Auto: Apply Migrasi Database jika ada yang pending ──────────────────────
 echo  [*] Memeriksa migrasi database yang belum diterapkan...
-npx prisma migrate deploy >nul 2>&1
+call npx prisma migrate deploy >nul 2>&1
 if %errorlevel% EQU 0 (
     echo  [*] Database OK ✓
 ) else (
@@ -74,7 +74,7 @@ echo.
 echo  Tekan Ctrl+C untuk menghentikan semua services.
 echo.
 
-npx concurrently --kill-others-on-fail --prefix "[{name}]" --names "SOCKET,NEXTJS,MEILI" ^
+call npx concurrently --kill-others-on-fail --prefix "[{name}]" --names "SOCKET,NEXTJS,MEILI" ^
     --prefix-colors "cyan,green,yellow" ^
     "node socket-server.js" ^
     "next start -H 0.0.0.0 -p 3000" ^

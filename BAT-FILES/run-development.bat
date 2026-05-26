@@ -19,7 +19,7 @@ echo [1/4] Nginx OK ✓
 
 :: [2-4] Start dev backend and database
 echo [2-4] Starting Backend Services (DEV mode)...
-npx concurrently --kill-others-on-fail --prefix "[{name}]" --names "SOCKET,NEXTJS,MEILI" ^
+call npx concurrently --kill-others-on-fail --prefix "[{name}]" --names "SOCKET,NEXTJS,MEILI" ^
     --prefix-colors "cyan,green,yellow" ^
     "node socket-server.js" ^
     "next dev -H 0.0.0.0" ^
